@@ -22,7 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,10 +73,12 @@ fun HomeScreen(
     onOpenFuel: () -> Unit = {},
     onOpenLog: () -> Unit = {},
     onEditProfile: () -> Unit = {},
+    onEraseData: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val today = remember { LocalDate.now() }
+    var confirmingErase by rememberSaveable { mutableStateOf(false) }
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val currentWorkout = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
     val nextWorkout = currentWorkout
@@ -226,6 +232,52 @@ fun HomeScreen(
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
+
+            Spacer(Modifier.height(24.dp))
+            if (confirmingErase) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.error.copy(alpha = 0.07f))
+                        .padding(16.dp),
+                ) {
+                    Text(
+                        text = "ERASE EVERYTHING?",
+                        color = colors.error,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Your profile, targets, and training log will be deleted from this phone. This cannot be undone.",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FormaTextButton(
+                            text = "Keep my data",
+                            onClick = { confirmingErase = false },
+                        )
+                        FormaTextButton(
+                            text = "Erase",
+                            onClick = onEraseData,
+                            color = colors.error,
+                        )
+                    }
+                }
+            } else {
+                FormaTextButton(
+                    text = "Erase my data",
+                    onClick = { confirmingErase = true },
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Spacer(Modifier.height(32.dp))
         }
     }

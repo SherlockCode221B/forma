@@ -98,8 +98,8 @@ workflow artifacts.
 
 Forma collects nothing. There is no `INTERNET` permission in the manifest, no
 analytics SDK, and no remote configuration. CI builds the release APK and fails
-if a network permission ever appears. Clearing app data removes everything
-Forma knows about you.
+if a network permission ever appears. "Erase my data" on the plan — or clearing
+app data — removes everything Forma knows about you.
 
 ## Contributing
 

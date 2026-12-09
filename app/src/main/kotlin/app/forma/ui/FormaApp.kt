@@ -123,6 +123,7 @@ fun FormaApp(
                         onOpenFuel = { fuelOpen = true },
                         onOpenLog = { logOpen = true },
                         onEditProfile = viewModel::startInterview,
+                        onEraseData = viewModel::eraseEverything,
                         onStartWorkout = {
                             finishedSets = null
                             activeWorkoutId = it.id

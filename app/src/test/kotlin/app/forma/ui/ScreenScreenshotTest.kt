@@ -186,6 +186,26 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun homeErase() {
+        capture(
+            "home-erase",
+            prepare = {
+                composeRule.onNodeWithText("Erase my data").performScrollTo().performClick()
+                composeRule.waitForIdle()
+                composeRule.onNodeWithText("ERASE EVERYTHING?").performScrollTo()
+                composeRule.waitForIdle()
+            },
+        ) {
+            HomeScreen(
+                profile = profile,
+                plan = plan,
+                onStartWorkout = {},
+                onEraseData = {},
+            )
+        }
+    }
+
+    @Test
     fun homeFuel() {
         val stats = BodyStats(
             heightCm = 172,

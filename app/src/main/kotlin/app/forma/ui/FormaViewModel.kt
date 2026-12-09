@@ -90,4 +90,10 @@ class FormaViewModel(
             profileStore.saveBodyStats(stats)
         }
     }
+
+    fun eraseEverything() {
+        viewModelScope.launch {
+            profileStore.clear()
+        }
+    }
 }
