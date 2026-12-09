@@ -192,7 +192,7 @@ class ScreenScreenshotTest {
             prepare = {
                 composeRule.onNodeWithText("Erase my data").performScrollTo().performClick()
                 composeRule.waitForIdle()
-                composeRule.onNodeWithText("ERASE EVERYTHING?").performScrollTo()
+                composeRule.onNodeWithText("Erase").performScrollTo()
                 composeRule.waitForIdle()
             },
         ) {
