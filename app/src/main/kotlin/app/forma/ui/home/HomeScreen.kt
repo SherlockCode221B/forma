@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.UserProfile
 import app.forma.domain.model.Workout
@@ -59,6 +60,7 @@ fun HomeScreen(
     profile: UserProfile,
     plan: TrainingPlan,
     onStartWorkout: (Workout) -> Unit,
+    lastSession: SessionLog? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -68,6 +70,9 @@ fun HomeScreen(
     val nextWorkout = currentWorkout
         ?: plan.workouts.firstOrNull { it.day.value > today.dayOfWeek.value }
         ?: plan.workouts.first()
+    val keptWorkoutId = lastSession
+        ?.takeIf { it.epochDay == today.toEpochDay() }
+        ?.workoutId
 
     Box(
         modifier = modifier
@@ -141,6 +146,7 @@ fun HomeScreen(
             WorkoutCard(
                 workout = nextWorkout,
                 isToday = currentWorkout != null,
+                completed = nextWorkout.id == keptWorkoutId,
                 onStart = { onStartWorkout(nextWorkout) },
             )
 
@@ -247,6 +253,7 @@ private fun WeekStrip(
 private fun WorkoutCard(
     workout: Workout,
     isToday: Boolean,
+    completed: Boolean,
     onStart: () -> Unit,
 ) {
     val firstPose = workout.exercises.firstOrNull()?.movement?.toFigurePose() ?: FigurePose.SQUAT
@@ -266,8 +273,12 @@ private fun WorkoutCard(
         ) {
             Column(Modifier.weight(1f)) {
                 EditorialLabel(
-                    text = if (isToday) "Ready when you are" else "Make room for it",
-                    color = CardBone.copy(alpha = 0.62f),
+                    text = when {
+                        completed -> "Kept today"
+                        isToday -> "Ready when you are"
+                        else -> "Make room for it"
+                    },
+                    color = CardBone.copy(alpha = if (completed) 0.82f else 0.62f),
                     accent = Volt,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -330,7 +341,11 @@ private fun WorkoutCard(
         }
         Spacer(Modifier.height(16.dp))
         FormaPrimaryButton(
-            text = "Start session · ${workout.estimatedMinutes} min",
+            text = if (completed) {
+                "Train again · ${workout.estimatedMinutes} min"
+            } else {
+                "Start session · ${workout.estimatedMinutes} min"
+            },
             onClick = onStart,
             containerColor = Signal,
             contentColor = CardInk,

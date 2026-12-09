@@ -1,7 +1,6 @@
 package app.forma.ui.workout
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,27 +30,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
-import app.forma.ui.components.FigurePose
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
-import app.forma.ui.components.MotionFigure
+import app.forma.ui.components.MovementPlate
 import app.forma.ui.components.toFigurePose
 import app.forma.ui.label
 import app.forma.ui.theme.Signal
-import app.forma.ui.theme.Volt
-
-private val PlateInk = Color(0xFF141411)
-private val PlateBone = Color(0xFFF4EFE2)
 
 @Composable
 fun WorkoutScreen(
@@ -64,9 +55,11 @@ fun WorkoutScreen(
     var loggedSets by rememberSaveable(workout.id) {
         mutableStateOf(IntArray(workout.exercises.size))
     }
+    var guideIndex by rememberSaveable(workout.id) { mutableStateOf<Int?>(null) }
     val exercise = workout.exercises[index.coerceIn(workout.exercises.indices)]
     val logged = loggedSets.getOrElse(index) { 0 }
     val isLast = index == workout.exercises.lastIndex
+    val haptics = LocalHapticFeedback.current
 
     fun logSet(setIndex: Int) {
         val updated = loggedSets.copyOf()
@@ -74,7 +67,18 @@ fun WorkoutScreen(
         loggedSets = updated
     }
 
-    BackHandler(onBack = onExit)
+    BackHandler(enabled = guideIndex == null, onBack = onExit)
+
+    val guide = guideIndex?.let { workout.exercises.getOrNull(it) }
+    if (guide != null) {
+        ExerciseDetailScreen(
+            exercise = guide,
+            index = guideIndex ?: 0,
+            total = workout.exercises.size,
+            onBack = { guideIndex = null },
+        )
+        return
+    }
 
     Column(
         modifier = modifier
@@ -228,7 +232,12 @@ fun WorkoutScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 6.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            guideIndex = dotIndex
+                        }
+                        .padding(vertical = 11.dp, horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -258,6 +267,12 @@ fun WorkoutScreen(
                         text = "${item.sets} × ${item.reps}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
+                    )
+                    Spacer(Modifier.size(10.dp))
+                    Text(
+                        text = "›",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
@@ -292,10 +307,10 @@ private fun SetChip(
         modifier = modifier
             .height(46.dp)
             .clip(shape)
-            .background(if (done) colors.primary else Color.Transparent)
+            .background(if (done) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
             .border(
                 width = 1.dp,
-                color = if (done) colors.primary else colors.outline.copy(alpha = 0.45f),
+                color = if (done) colors.primary else colors.outline.copy(alpha = 0.6f),
                 shape = shape,
             )
             .clickable {
@@ -308,72 +323,6 @@ private fun SetChip(
             text = label,
             color = if (done) colors.onPrimary else colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
-        )
-    }
-}
-
-@Composable
-private fun MovementPlate(
-    exerciseName: String,
-    pose: FigurePose,
-    index: Int,
-    modifier: Modifier = Modifier,
-) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val plate = if (dark) MaterialTheme.colorScheme.surfaceVariant else PlateInk
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(26.dp))
-            .background(plate),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val step = 28.dp.toPx()
-            var x = step
-            while (x < size.width) {
-                drawLine(
-                    color = PlateBone.copy(alpha = 0.05f),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1.dp.toPx(),
-                )
-                x += step
-            }
-        }
-        MotionFigure(
-            pose = pose,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            lineColor = PlateBone,
-            jointColor = Signal,
-            accentColor = Volt,
-            description = "Animated demonstration of $exerciseName",
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            EditorialLabel(
-                text = "Fig. ${(index + 1).toString().padStart(2, '0')}",
-                color = PlateBone.copy(alpha = 0.68f),
-                accent = Signal,
-            )
-            Text(
-                text = "SIDE VIEW",
-                color = PlateBone.copy(alpha = 0.34f),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        Text(
-            text = "MOVE\nWELL",
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 14.dp),
-            color = PlateBone.copy(alpha = 0.18f),
-            style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.End,
         )
     }
 }
@@ -409,6 +358,3 @@ private fun Stat(
         )
     }
 }
-
-private fun Color.luminance(): Float =
-    0.2126f * red + 0.7152f * green + 0.0722f * blue

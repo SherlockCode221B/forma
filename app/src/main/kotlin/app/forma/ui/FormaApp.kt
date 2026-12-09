@@ -32,6 +32,7 @@ fun FormaApp(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.profileState.collectAsStateWithLifecycle()
+    val lastSession by viewModel.lastSession.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -70,12 +71,16 @@ fun FormaApp(
                     WorkoutScreen(
                         workout = workout,
                         onExit = { activeWorkoutId = null },
-                        onFinished = { logged -> finishedSets = logged },
+                        onFinished = { logged ->
+                            viewModel.recordSession(workout.id, logged)
+                            finishedSets = logged
+                        },
                     )
                 } else {
                     HomeScreen(
                         profile = current.profile,
                         plan = plan,
+                        lastSession = lastSession,
                         onStartWorkout = {
                             finishedSets = null
                             activeWorkoutId = it.id

@@ -10,15 +10,19 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.Movement
+import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import app.forma.domain.plan.PlanGenerator
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.theme.FormaTheme
 import app.forma.ui.welcome.WelcomeScreen
+import app.forma.ui.workout.ExerciseDetailScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,6 +132,27 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun homeKeptToday() {
+        val today = LocalDate.now()
+        val current = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
+        val next = current
+            ?: plan.workouts.firstOrNull { it.day.value > today.dayOfWeek.value }
+            ?: plan.workouts.first()
+        capture("home-kept") {
+            HomeScreen(
+                profile = profile,
+                plan = plan,
+                onStartWorkout = {},
+                lastSession = SessionLog(
+                    workoutId = next.id,
+                    epochDay = today.toEpochDay(),
+                    loggedSets = 9,
+                ),
+            )
+        }
+    }
+
+    @Test
     fun workout() {
         capture("workout") {
             WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
@@ -161,6 +186,36 @@ class ScreenScreenshotTest {
                 workout = plan.workouts.first(),
                 loggedSets = 9,
                 onDone = {},
+            )
+        }
+    }
+
+    @Test
+    fun exerciseDetail() {
+        val workout = plan.workouts.first()
+        val exercise = workout.exercises.firstOrNull { it.movement == Movement.PUSH }
+            ?: workout.exercises.first()
+        capture("exercise-detail") {
+            ExerciseDetailScreen(
+                exercise = exercise,
+                index = workout.exercises.indexOf(exercise),
+                total = workout.exercises.size,
+                onBack = {},
+            )
+        }
+    }
+
+    @Test
+    fun exerciseDetailDark() {
+        val workout = plan.workouts.first()
+        val exercise = workout.exercises.firstOrNull { it.movement == Movement.HINGE }
+            ?: workout.exercises.first()
+        capture("exercise-detail-dark", dark = true) {
+            ExerciseDetailScreen(
+                exercise = exercise,
+                index = workout.exercises.indexOf(exercise),
+                total = workout.exercises.size,
+                onBack = {},
             )
         }
     }

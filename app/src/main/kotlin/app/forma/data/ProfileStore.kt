@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -24,24 +25,39 @@ private val Context.profileDataStore: DataStore<Preferences> by preferencesDataS
 
 class ProfileStore(private val context: Context) {
 
-    val profile: Flow<UserProfile?> = context.profileDataStore.data
+    private val preferences: Flow<Preferences> = context.profileDataStore.data
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
-        .map { preferences ->
-            if (preferences[Keys.Onboarded] != true) {
-                null
-            } else {
-                UserProfile(
-                    name = preferences[Keys.Name].orEmpty(),
-                    goal = preferences[Keys.Goal].toEnum(Goal.STRENGTH),
-                    experience = preferences[Keys.Experience].toEnum(Experience.NEW),
-                    daysPerWeek = preferences[Keys.DaysPerWeek] ?: 3,
-                    minutesPerSession = preferences[Keys.MinutesPerSession] ?: 25,
-                    createdAtEpochDay = preferences[Keys.CreatedAt] ?: 0L,
-                )
-            }
+
+    val profile: Flow<UserProfile?> = preferences.map { values ->
+        if (values[Keys.Onboarded] != true) {
+            null
+        } else {
+            UserProfile(
+                name = values[Keys.Name].orEmpty(),
+                goal = values[Keys.Goal].toEnum(Goal.STRENGTH),
+                experience = values[Keys.Experience].toEnum(Experience.NEW),
+                daysPerWeek = values[Keys.DaysPerWeek] ?: 3,
+                minutesPerSession = values[Keys.MinutesPerSession] ?: 25,
+                createdAtEpochDay = values[Keys.CreatedAt] ?: 0L,
+            )
         }
+    }
+
+    val lastSession: Flow<SessionLog?> = preferences.map { values ->
+        val workoutId = values[Keys.LastWorkoutId]
+        val epochDay = values[Keys.LastSessionDay]
+        if (workoutId == null || epochDay == null) {
+            null
+        } else {
+            SessionLog(
+                workoutId = workoutId,
+                epochDay = epochDay,
+                loggedSets = values[Keys.LastSessionSets] ?: 0,
+            )
+        }
+    }
 
     suspend fun save(profile: UserProfile) {
         context.profileDataStore.edit { preferences ->
@@ -52,6 +68,14 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.DaysPerWeek] = profile.daysPerWeek
             preferences[Keys.MinutesPerSession] = profile.minutesPerSession
             preferences[Keys.CreatedAt] = profile.createdAtEpochDay
+        }
+    }
+
+    suspend fun recordSession(workoutId: String, epochDay: Long, loggedSets: Int) {
+        context.profileDataStore.edit { preferences ->
+            preferences[Keys.LastWorkoutId] = workoutId
+            preferences[Keys.LastSessionDay] = epochDay
+            preferences[Keys.LastSessionSets] = loggedSets
         }
     }
 
@@ -70,5 +94,8 @@ class ProfileStore(private val context: Context) {
         val DaysPerWeek = intPreferencesKey("days_per_week")
         val MinutesPerSession = intPreferencesKey("minutes_per_session")
         val CreatedAt = longPreferencesKey("created_at")
+        val LastWorkoutId = stringPreferencesKey("last_workout_id")
+        val LastSessionDay = longPreferencesKey("last_session_day")
+        val LastSessionSets = intPreferencesKey("last_session_sets")
     }
 }

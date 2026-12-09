@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forma.data.ProfileStore
+import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -33,6 +35,13 @@ class FormaViewModel(
             initialValue = ProfileState.Loading,
         )
 
+    val lastSession: StateFlow<SessionLog?> = profileStore.lastSession
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     var interviewOpen by mutableStateOf(false)
         private set
 
@@ -48,6 +57,16 @@ class FormaViewModel(
         interviewOpen = false
         viewModelScope.launch {
             profileStore.save(profile)
+        }
+    }
+
+    fun recordSession(workoutId: String, loggedSets: Int) {
+        viewModelScope.launch {
+            profileStore.recordSession(
+                workoutId = workoutId,
+                epochDay = LocalDate.now().toEpochDay(),
+                loggedSets = loggedSets,
+            )
         }
     }
 }
