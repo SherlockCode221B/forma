@@ -55,10 +55,8 @@ import androidx.compose.ui.unit.dp
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
 import app.forma.domain.model.UserProfile
-import app.forma.ui.Experience.subtitle
-import app.forma.ui.Experience.title
-import app.forma.ui.Goal.subtitle
-import app.forma.ui.Goal.title
+import app.forma.ui.subtitle
+import app.forma.ui.title
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaPrimaryButton

@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.UserProfile
 import app.forma.domain.model.Workout
-import app.forma.ui.DayOfWeek.shortLabel
+import app.forma.ui.shortLabel
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FigurePose

@@ -30,7 +30,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.ui.components.EditorialLabel
-import app.forma.ui.components.FigurePlate
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaWordmark
 

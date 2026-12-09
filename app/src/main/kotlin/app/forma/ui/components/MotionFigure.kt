@@ -68,9 +68,10 @@ fun MotionFigure(
     )
     val phase = if (animate) animatedPhase else 0.34f
 
+    val description = contentDescription
     Canvas(
         modifier = modifier.semantics {
-            contentDescription = contentDescription
+            contentDescription = description
         },
     ) {
         val side = size.minDimension
