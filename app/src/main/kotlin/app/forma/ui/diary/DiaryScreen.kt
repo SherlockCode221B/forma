@@ -37,6 +37,7 @@ import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.label
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -52,10 +53,7 @@ fun DiaryScreen(
     val colors = MaterialTheme.colorScheme
     val workouts = remember(plan) { plan.workouts.associateBy { it.id } }
     val ordered = remember(sessions) {
-        sessions.sortedWith(
-            compareByDescending<SessionLog> { it.epochDay }
-                .thenByDescending { it.loggedSets },
-        )
+        sessions.sortedByDescending { it.epochDay }
     }
     val totalSets = ordered.sumOf { it.loggedSets }
     val daysKept = ordered.distinctBy { it.epochDay }.size
