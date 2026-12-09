@@ -342,6 +342,21 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun workoutRest() {
+        capture(
+            "workout-rest",
+            prepare = {
+                composeRule.onNodeWithText("SET 1").performClick()
+                composeRule.waitForIdle()
+                composeRule.onNodeWithText("Skip").performScrollTo()
+                composeRule.waitForIdle()
+            },
+        ) {
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+        }
+    }
+
+    @Test
     fun workoutDark() {
         capture("workout-dark", dark = true) {
             WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})

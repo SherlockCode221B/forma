@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.Movement
 import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
@@ -42,7 +44,9 @@ import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MovementPlate
 import app.forma.ui.components.toFigurePose
 import app.forma.ui.label
+import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.theme.Signal
+import kotlinx.coroutines.delay
 
 @Composable
 fun WorkoutScreen(
@@ -56,15 +60,40 @@ fun WorkoutScreen(
         mutableStateOf(IntArray(workout.exercises.size))
     }
     var guideIndex by rememberSaveable(workout.id) { mutableStateOf<Int?>(null) }
+    var restTotal by rememberSaveable(workout.id) { mutableIntStateOf(0) }
+    var restRemaining by rememberSaveable(workout.id) { mutableIntStateOf(0) }
+    var restKey by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     val exercise = workout.exercises[index.coerceIn(workout.exercises.indices)]
     val logged = loggedSets.getOrElse(index) { 0 }
     val isLast = index == workout.exercises.lastIndex
     val haptics = LocalHapticFeedback.current
+    val motionEnabled = LocalFormaMotionEnabled.current
 
     fun logSet(setIndex: Int) {
+        val previous = loggedSets.getOrElse(index) { 0 }
+        val next = if (previous == setIndex + 1) setIndex else setIndex + 1
         val updated = loggedSets.copyOf()
-        updated[index] = if (updated[index] == setIndex + 1) setIndex else setIndex + 1
+        updated[index] = next
         loggedSets = updated
+        when {
+            next > previous && next < exercise.sets -> {
+                restTotal = restSecondsFor(exercise.movement)
+                restRemaining = restTotal
+                restKey += 1
+            }
+            next != previous -> {
+                restTotal = 0
+                restRemaining = 0
+            }
+        }
+    }
+
+    LaunchedEffect(restKey) {
+        if (restRemaining == 0 || !motionEnabled) return@LaunchedEffect
+        while (restRemaining > 0) {
+            delay(1_000)
+            restRemaining -= 1
+        }
     }
 
     BackHandler(enabled = guideIndex == null, onBack = onExit)
@@ -201,6 +230,18 @@ fun WorkoutScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
 
+            if (restRemaining > 0 && restTotal > 0) {
+                Spacer(Modifier.height(12.dp))
+                RestPanel(
+                    remaining = restRemaining,
+                    total = restTotal,
+                    onSkip = {
+                        restRemaining = 0
+                        restTotal = 0
+                    },
+                )
+            }
+
             Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier
@@ -290,12 +331,84 @@ fun WorkoutScreen(
                 if (isLast) {
                     onFinished(loggedSets.sum())
                 } else {
+                    restRemaining = 0
+                    restTotal = 0
                     index += 1
                 }
             },
         )
         Spacer(Modifier.height(14.dp))
     }
+}
+
+@Composable
+private fun RestPanel(
+    remaining: Int,
+    total: Int,
+    onSkip: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.55f))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EditorialLabel("Rest")
+            FormaTextButton(
+                text = "Skip",
+                onClick = onSkip,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = restClock(remaining),
+                color = colors.onBackground,
+                style = MaterialTheme.typography.displaySmall,
+            )
+            Text(
+                text = "UNTIL THE NEXT SET",
+                modifier = Modifier.padding(start = 10.dp, bottom = 6.dp),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(colors.outline.copy(alpha = 0.25f)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth((remaining.toFloat() / total).coerceIn(0f, 1f))
+                    .height(3.dp)
+                    .background(colors.primary),
+            )
+        }
+    }
+}
+
+private fun restClock(seconds: Int): String {
+    val safe = seconds.coerceAtLeast(0)
+    val minutes = (safe / 60).toString().padStart(2, '0')
+    val rest = (safe % 60).toString().padStart(2, '0')
+    return "$minutes:$rest"
+}
+
+private fun restSecondsFor(movement: Movement): Int = when (movement) {
+    Movement.MOBILITY -> 30
+    Movement.CARDIO, Movement.CORE, Movement.PLANK -> 45
+    Movement.SQUAT, Movement.HINGE, Movement.PUSH, Movement.LUNGE -> 90
 }
 
 @Composable

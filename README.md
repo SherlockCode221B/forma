@@ -30,7 +30,7 @@ run.
   of its four weeks you are in. Changing a goal or schedule is a change of
   inputs, not a locked template.
 - **A workout player** — animated side-view figure, exercise stats, coach cue,
-  and tappable set logging so you can keep count without a notebook.
+  tappable set logging, and a rest countdown between sets that can be skipped.
 - **A form guide** — tap the drawing or any exercise in the list for a larger
   animation, the coaching cue, and three durable form notes.
 - **Session completion** — log the work, see the totals, and return to a plan
