@@ -1,0 +1,53 @@
+package app.forma.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.forma.data.ProfileStore
+import app.forma.domain.model.UserProfile
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface ProfileState {
+    data object Loading : ProfileState
+    data object Empty : ProfileState
+    data class Ready(val profile: UserProfile) : ProfileState
+}
+
+class FormaViewModel(
+    private val profileStore: ProfileStore,
+) : ViewModel() {
+
+    val profileState: StateFlow<ProfileState> = profileStore.profile
+        .map { profile ->
+            if (profile == null) ProfileState.Empty else ProfileState.Ready(profile)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = ProfileState.Loading,
+        )
+
+    var interviewOpen by mutableStateOf(false)
+        private set
+
+    fun startInterview() {
+        interviewOpen = true
+    }
+
+    fun closeInterview() {
+        interviewOpen = false
+    }
+
+    fun completeInterview(profile: UserProfile) {
+        interviewOpen = false
+        viewModelScope.launch {
+            profileStore.save(profile)
+        }
+    }
+}

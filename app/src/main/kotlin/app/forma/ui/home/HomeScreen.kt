@@ -1,0 +1,390 @@
+package app.forma.ui.home
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.forma.domain.model.TrainingPlan
+import app.forma.domain.model.UserProfile
+import app.forma.domain.model.Workout
+import app.forma.ui.DayOfWeek.shortLabel
+import app.forma.ui.components.EditorialLabel
+import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FigurePose
+import app.forma.ui.components.FormaPrimaryButton
+import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.MotionFigure
+import app.forma.ui.components.toFigurePose
+import app.forma.ui.label
+import app.forma.ui.theme.Signal
+import app.forma.ui.theme.Volt
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+
+private val CardInk = Color(0xFF141411)
+private val CardBone = Color(0xFFF4EFE2)
+
+@Composable
+fun HomeScreen(
+    profile: UserProfile,
+    plan: TrainingPlan,
+    onStartWorkout: (Workout) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val today = remember { LocalDate.now() }
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val currentWorkout = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
+    val nextWorkout = currentWorkout
+        ?: plan.workouts.firstOrNull { it.day.value > today.dayOfWeek.value }
+        ?: plan.workouts.first()
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val step = 36.dp.toPx()
+            var x = step
+            while (x < size.width) {
+                drawLine(
+                    color = colors.outline.copy(alpha = 0.08f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                x += step
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FormaWordmark()
+                Text(
+                    text = today.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH))
+                        .uppercase(Locale.ENGLISH),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+
+            Spacer(Modifier.height(34.dp))
+            EditorialLabel(greeting(profile.name))
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = plan.title,
+                color = colors.onBackground,
+                style = MaterialTheme.typography.displayMedium,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = plan.subtitle,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            Spacer(Modifier.height(24.dp))
+            WeekStrip(
+                today = today,
+                monday = monday,
+                plan = plan,
+            )
+
+            Spacer(Modifier.height(28.dp))
+            EditorialLabel(
+                if (currentWorkout != null) "Today / ${today.dayOfWeek.shortLabel}" else "Next up",
+                accent = Signal,
+            )
+            Spacer(Modifier.height(10.dp))
+            WorkoutCard(
+                workout = nextWorkout,
+                isToday = currentWorkout != null,
+                onStart = { onStartWorkout(nextWorkout) },
+            )
+
+            Spacer(Modifier.height(30.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EditorialLabel("The week")
+                Text(
+                    text = "${plan.workouts.size} sessions",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            EditorialRule()
+            plan.workouts.forEach { workout ->
+                WeekRow(
+                    workout = workout,
+                    isToday = workout.day == today.dayOfWeek,
+                    onClick = { onStartWorkout(workout) },
+                )
+                EditorialRule(color = colors.outline.copy(alpha = 0.24f))
+            }
+
+            Spacer(Modifier.height(28.dp))
+            Text(
+                text = "“The plan is a promise you keep to yourself.”",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun WeekStrip(
+    today: LocalDate,
+    monday: LocalDate,
+    plan: TrainingPlan,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        DayOfWeek.entries.forEach { day ->
+            val date = monday.plusDays((day.value - 1).toLong())
+            val hasWorkout = plan.workouts.any { it.day == day }
+            val isToday = today.dayOfWeek == day
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Text(
+                    text = day.shortLabel,
+                    color = if (isToday) colors.onBackground else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(if (isToday) colors.onBackground else Color.Transparent)
+                        .then(
+                            if (hasWorkout && !isToday) {
+                                Modifier.border(
+                                    width = 1.dp,
+                                    color = colors.outline.copy(alpha = 0.55f),
+                                    shape = CircleShape,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = date.dayOfMonth.toString(),
+                        color = if (isToday) colors.background else colors.onBackground,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                hasWorkout -> colors.primary
+                                else -> Color.Transparent
+                            },
+                        ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutCard(
+    workout: Workout,
+    isToday: Boolean,
+    onStart: () -> Unit,
+) {
+    val firstPose = workout.exercises.firstOrNull()?.movement?.toFigurePose() ?: FigurePose.SQUAT
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(CardInk)
+            .padding(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(Modifier.weight(1f)) {
+                EditorialLabel(
+                    text = if (isToday) "Ready when you are" else "Make room for it",
+                    color = CardBone.copy(alpha = 0.62f),
+                    accent = Volt,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = workout.title,
+                    color = CardBone,
+                    style = MaterialTheme.typography.headlineLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = workout.movements.joinToString(" · ") { it.label },
+                    color = CardBone.copy(alpha = 0.58f),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            MotionFigure(
+                pose = firstPose,
+                modifier = Modifier
+                    .size(width = 104.dp, height = 118.dp)
+                    .padding(start = 8.dp),
+                lineColor = CardBone,
+                jointColor = Signal,
+                accentColor = Volt,
+                contentDescription = "Animated demonstration of ${workout.exercises.firstOrNull()?.name ?: "the first movement"}",
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+        EditorialRule(color = CardBone.copy(alpha = 0.16f))
+        Spacer(Modifier.height(6.dp))
+        workout.exercises.forEachIndexed { index, exercise ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = (index + 1).toString().padStart(2, '0'),
+                    color = Signal,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Spacer(Modifier.size(12.dp))
+                Text(
+                    text = exercise.name,
+                    modifier = Modifier.weight(1f),
+                    color = CardBone,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${exercise.sets} × ${exercise.reps}",
+                    color = CardBone.copy(alpha = 0.62f),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        FormaPrimaryButton(
+            text = "Start session · ${workout.estimatedMinutes} min",
+            onClick = onStart,
+            containerColor = Signal,
+            contentColor = CardInk,
+        )
+    }
+}
+
+@Composable
+private fun WeekRow(
+    workout: Workout,
+    isToday: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = workout.day.shortLabel,
+            color = if (isToday) colors.primary else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Spacer(Modifier.size(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = workout.title,
+                color = colors.onBackground,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = workout.movements.joinToString(" · ") { it.label },
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = "${workout.estimatedMinutes} min",
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+private fun greeting(name: String): String {
+    val hour = LocalTime.now().hour
+    val part = when {
+        hour < 12 -> "Good morning"
+        hour < 18 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    return if (name.isBlank()) part else "$part, $name"
+}

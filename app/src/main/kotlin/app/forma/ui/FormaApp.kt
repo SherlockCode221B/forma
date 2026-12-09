@@ -1,0 +1,97 @@
+package app.forma.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forma.domain.plan.PlanGenerator
+import app.forma.ui.home.HomeScreen
+import app.forma.ui.onboarding.OnboardingScreen
+import app.forma.ui.welcome.WelcomeScreen
+import app.forma.ui.workout.WorkoutScreen
+
+@Composable
+fun FormaApp(
+    viewModel: FormaViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.profileState.collectAsStateWithLifecycle()
+    var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    Box(modifier.fillMaxSize()) {
+        when (val current = state) {
+            ProfileState.Loading -> LoadingScreen()
+
+            ProfileState.Empty -> {
+                if (viewModel.interviewOpen) {
+                    OnboardingScreen(
+                        onComplete = viewModel::completeInterview,
+                        onBack = viewModel::closeInterview,
+                    )
+                } else {
+                    WelcomeScreen(onStart = viewModel::startInterview)
+                }
+            }
+
+            is ProfileState.Ready -> {
+                val plan = remember(current.profile) {
+                    PlanGenerator().generate(current.profile)
+                }
+                val workout = activeWorkoutId?.let { id ->
+                    plan.workouts.firstOrNull { it.id == id }
+                }
+                if (workout != null) {
+                    WorkoutScreen(
+                        workout = workout,
+                        onExit = { activeWorkoutId = null },
+                    )
+                } else {
+                    HomeScreen(
+                        profile = current.profile,
+                        plan = plan,
+                        onStartWorkout = { activeWorkoutId = it.id },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "FORMA",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.displayMedium,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "PREPARING YOUR WEEK",
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}

@@ -1,0 +1,61 @@
+package app.forma.ui
+
+import app.forma.domain.model.Experience
+import app.forma.domain.model.Goal
+import app.forma.domain.model.Movement
+import java.time.DayOfWeek
+
+val Goal.title: String
+    get() = when (this) {
+        Goal.STRENGTH -> "Build strength"
+        Goal.MOBILITY -> "Move better"
+        Goal.FAT_LOSS -> "Lose fat"
+        Goal.ENERGY -> "Feel energised"
+    }
+
+val Goal.subtitle: String
+    get() = when (this) {
+        Goal.STRENGTH -> "Lean muscle, joint by joint."
+        Goal.MOBILITY -> "Unlock range you can use."
+        Goal.FAT_LOSS -> "Steady work, no crash diets."
+        Goal.ENERGY -> "Short sessions that wake you up."
+    }
+
+val Experience.title: String
+    get() = when (this) {
+        Experience.NEW -> "New to training"
+        Experience.RETURNING -> "Getting back"
+        Experience.CONSISTENT -> "Consistent"
+        Experience.ADVANCED -> "Advanced"
+    }
+
+val Experience.subtitle: String
+    get() = when (this) {
+        Experience.NEW -> "Start with the basics."
+        Experience.RETURNING -> "You've trained before."
+        Experience.CONSISTENT -> "Three months or more."
+        Experience.ADVANCED -> "You know your body."
+    }
+
+val Movement.label: String
+    get() = when (this) {
+        Movement.SQUAT -> "SQUAT"
+        Movement.PUSH -> "PUSH"
+        Movement.HINGE -> "HINGE"
+        Movement.LUNGE -> "LUNGE"
+        Movement.PLANK -> "PLANK"
+        Movement.CORE -> "CORE"
+        Movement.MOBILITY -> "MOBILITY"
+        Movement.CARDIO -> "CARDIO"
+    }
+
+val DayOfWeek.shortLabel: String
+    get() = when (this) {
+        DayOfWeek.MONDAY -> "MON"
+        DayOfWeek.TUESDAY -> "TUE"
+        DayOfWeek.WEDNESDAY -> "WED"
+        DayOfWeek.THURSDAY -> "THU"
+        DayOfWeek.FRIDAY -> "FRI"
+        DayOfWeek.SATURDAY -> "SAT"
+        DayOfWeek.SUNDAY -> "SUN"
+    }

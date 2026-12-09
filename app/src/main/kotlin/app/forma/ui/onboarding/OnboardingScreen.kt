@@ -1,0 +1,582 @@
+package app.forma.ui.onboarding
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.forma.domain.model.Experience
+import app.forma.domain.model.Goal
+import app.forma.domain.model.UserProfile
+import app.forma.ui.Experience.subtitle
+import app.forma.ui.Experience.title
+import app.forma.ui.Goal.subtitle
+import app.forma.ui.Goal.title
+import app.forma.ui.components.EditorialLabel
+import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FormaPrimaryButton
+import app.forma.ui.components.FormaTextButton
+import app.forma.ui.components.FormaWordmark
+import java.time.LocalDate
+
+private const val LastStep = 4
+
+@Composable
+fun OnboardingScreen(
+    onComplete: (UserProfile) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var direction by remember { mutableIntStateOf(1) }
+    var goalName by rememberSaveable { mutableStateOf<String?>(null) }
+    var experienceName by rememberSaveable { mutableStateOf<String?>(null) }
+    var days by rememberSaveable { mutableStateOf<Int?>(null) }
+    var minutes by rememberSaveable { mutableStateOf<Int?>(null) }
+    var name by rememberSaveable { mutableStateOf("") }
+
+    val goal = goalName?.let { runCatching { Goal.valueOf(it) }.getOrNull() }
+    val experience = experienceName?.let { runCatching { Experience.valueOf(it) }.getOrNull() }
+    val canContinue = when (step) {
+        0 -> goal != null
+        1 -> experience != null
+        2 -> days != null
+        3 -> minutes != null
+        else -> true
+    }
+
+    fun goBack() {
+        if (step == 0) {
+            onBack()
+        } else {
+            direction = -1
+            step -= 1
+        }
+    }
+
+    BackHandler(onBack = ::goBack)
+
+    val progress by animateFloatAsState(
+        targetValue = (step + 1f) / (LastStep + 1f),
+        animationSpec = tween(durationMillis = 420),
+        label = "progress",
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FormaWordmark()
+            Text(
+                text = "${(step + 1).toString().padStart(2, '0')} / 05",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress)
+                    .height(3.dp)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FormaTextButton(text = "Back", onClick = ::goBack)
+            EditorialLabel("Personalise")
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    if (direction > 0) {
+                        (slideInHorizontally { it / 4 } + fadeIn()) togetherWith
+                            (slideOutHorizontally { -it / 4 } + fadeOut())
+                    } else {
+                        (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith
+                            (slideOutHorizontally { it / 4 } + fadeOut())
+                    }
+                },
+                label = "onboardingStep",
+            ) { current ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 12.dp, bottom = 16.dp),
+                ) {
+                    when (current) {
+                        0 -> ChoiceStep(
+                            index = "01",
+                            question = "What are you here to build?",
+                            helper = "Pick the outcome that matters most right now.",
+                            options = Goal.entries.map { it.title to it.subtitle },
+                            selectedIndex = goal?.ordinal,
+                            onSelect = { goalName = Goal.entries[it].name },
+                        )
+
+                        1 -> ChoiceStep(
+                            index = "02",
+                            question = "How much training have you done?",
+                            helper = "We'll meet you where you are — no proving required.",
+                            options = Experience.entries.map { it.title to it.subtitle },
+                            selectedIndex = experience?.ordinal,
+                            onSelect = { experienceName = Experience.entries[it].name },
+                        )
+
+                        2 -> {
+                            QuestionHeader(
+                                index = "03",
+                                question = "How many days can you give?",
+                                helper = "Consistency beats intensity. Be honest with yourself.",
+                            )
+                            Spacer(Modifier.height(22.dp))
+                            DayPicker(
+                                selected = days,
+                                onSelect = { days = it },
+                            )
+                            Spacer(Modifier.height(18.dp))
+                            Text(
+                                text = if (days == null) {
+                                    "Two days is enough to begin."
+                                } else {
+                                    "$days days a week. We'll build the week around them."
+                                },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+
+                        3 -> {
+                            QuestionHeader(
+                                index = "04",
+                                question = "How long is a good session?",
+                                helper = "Pick the length you can protect. You can change it later.",
+                            )
+                            Spacer(Modifier.height(22.dp))
+                            MinutePicker(
+                                selected = minutes,
+                                onSelect = { minutes = it },
+                            )
+                        }
+
+                        else -> {
+                            QuestionHeader(
+                                index = "05",
+                                question = "What should we call you?",
+                                helper = "Optional. It only ever lives on this device.",
+                            )
+                            Spacer(Modifier.height(18.dp))
+                            NameField(
+                                name = name,
+                                onNameChange = { name = it.take(24) },
+                            )
+                            Spacer(Modifier.height(28.dp))
+                            Text(
+                                text = "YOUR STARTING POINT",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            SummaryRow("GOAL", goal?.title ?: "—")
+                            EditorialRule()
+                            SummaryRow("EXPERIENCE", experience?.title ?: "—")
+                            EditorialRule()
+                            SummaryRow("WEEK", "${days ?: "—"} days · ${minutes ?: "—"} min")
+                        }
+                    }
+                }
+            }
+        }
+
+        FormaPrimaryButton(
+            text = if (step == LastStep) "Create my plan" else "Continue",
+            enabled = canContinue,
+            onClick = {
+                if (step == LastStep) {
+                    val profile = UserProfile(
+                        name = name.trim(),
+                        goal = goal ?: Goal.STRENGTH,
+                        experience = experience ?: Experience.NEW,
+                        daysPerWeek = days ?: 3,
+                        minutesPerSession = minutes ?: 25,
+                        createdAtEpochDay = LocalDate.now().toEpochDay(),
+                    )
+                    onComplete(profile)
+                } else {
+                    direction = 1
+                    step += 1
+                }
+            },
+        )
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun QuestionHeader(
+    index: String,
+    question: String,
+    helper: String,
+) {
+    EditorialLabel("Question $index")
+    Spacer(Modifier.height(12.dp))
+    Text(
+        text = question,
+        color = MaterialTheme.colorScheme.onBackground,
+        style = MaterialTheme.typography.headlineLarge,
+    )
+    Spacer(Modifier.height(10.dp))
+    Text(
+        text = helper,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+private fun ChoiceStep(
+    index: String,
+    question: String,
+    helper: String,
+    options: List<Pair<String, String>>,
+    selectedIndex: Int?,
+    onSelect: (Int) -> Unit,
+) {
+    QuestionHeader(index = index, question = question, helper = helper)
+    Spacer(Modifier.height(22.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        options.forEachIndexed { optionIndex, option ->
+            ChoiceRow(
+                index = optionIndex + 1,
+                title = option.first,
+                subtitle = option.second,
+                selected = selectedIndex == optionIndex,
+                onClick = { onSelect(optionIndex) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    index: Int,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(18.dp)
+    val container = if (selected) colors.onBackground else colors.background
+    val content = if (selected) colors.background else colors.onBackground
+    val secondary = if (selected) colors.background.copy(alpha = 0.66f) else colors.onSurfaceVariant
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(container)
+            .border(
+                width = 1.dp,
+                color = if (selected) colors.onBackground else colors.outline.copy(alpha = 0.42f),
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = index.toString().padStart(2, '0'),
+            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Spacer(Modifier.size(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = content,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = secondary,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(if (selected) colors.primary else colors.outline.copy(alpha = 0.24f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(colors.onPrimary),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayPicker(
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        (2..6).forEach { day ->
+            NumberCard(
+                value = day.toString(),
+                label = "DAYS",
+                selected = selected == day,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(day) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MinutePicker(
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MinuteCard(15, selected, onSelect, Modifier.weight(1f))
+            MinuteCard(25, selected, onSelect, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MinuteCard(40, selected, onSelect, Modifier.weight(1f))
+            MinuteCard(60, selected, onSelect, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun MinuteCard(
+    value: Int,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NumberCard(
+        value = value.toString(),
+        label = "MIN",
+        selected = selected == value,
+        modifier = modifier,
+        height = 104.dp,
+        onClick = { onSelect(value) },
+    )
+}
+
+@Composable
+private fun NumberCard(
+    value: String,
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    height: androidx.compose.ui.unit.Dp = 92.dp,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .height(height)
+            .clip(shape)
+            .background(if (selected) colors.onBackground else colors.background)
+            .border(
+                width = 1.dp,
+                color = if (selected) colors.onBackground else colors.outline.copy(alpha = 0.42f),
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = value,
+            color = if (selected) colors.primary else colors.onBackground,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = label,
+            color = if (selected) colors.background.copy(alpha = 0.64f) else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+@Composable
+private fun NameField(
+    name: String,
+    onNameChange: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    BasicTextField(
+        value = name,
+        onValueChange = onNameChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        textStyle = MaterialTheme.typography.displaySmall.copy(
+            color = colors.onBackground,
+            fontWeight = FontWeight.Medium,
+        ),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Words,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        decorationBox = { innerTextField ->
+            Column {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (name.isEmpty()) {
+                        Text(
+                            text = "Your name",
+                            color = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.displaySmall,
+                        )
+                    }
+                    innerTextField()
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(colors.primary),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun SummaryRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+}
