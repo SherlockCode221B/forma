@@ -201,6 +201,20 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun homeWeekTwo() {
+        val weekProfile = profile.copy(
+            createdAtEpochDay = LocalDate.now().minusDays(8).toEpochDay(),
+        )
+        capture("home-week-two") {
+            HomeScreen(
+                profile = weekProfile,
+                plan = PlanGenerator().generate(weekProfile, weekIndex = 2),
+                onStartWorkout = {},
+            )
+        }
+    }
+
+    @Test
     fun homeFuel() {
         val stats = BodyStats(
             heightCm = 172,

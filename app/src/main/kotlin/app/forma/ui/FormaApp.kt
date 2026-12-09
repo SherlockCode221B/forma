@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forma.domain.history.StreakCalculator
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
+import app.forma.domain.plan.PlanProgress
 import app.forma.ui.diary.DiaryScreen
 import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
@@ -63,8 +64,11 @@ fun FormaApp(
             }
 
             is ProfileState.Ready -> {
-                val plan = remember(current.profile) {
-                    PlanGenerator().generate(current.profile)
+                val weekIndex = remember(current.profile.createdAtEpochDay) {
+                    PlanProgress.weekIndex(current.profile.createdAtEpochDay, LocalDate.now())
+                }
+                val plan = remember(current.profile, weekIndex) {
+                    PlanGenerator().generate(current.profile, weekIndex)
                 }
                 val targets = remember(current.profile, bodyStats) {
                     bodyStats?.let { NutritionCalculator.targets(current.profile, it) }

@@ -11,7 +11,7 @@ import java.time.DayOfWeek
 
 class PlanGenerator {
 
-    fun generate(profile: UserProfile): TrainingPlan {
+    fun generate(profile: UserProfile, weekIndex: Int = 1): TrainingPlan {
         val templates = templatesFor(profile.goal)
         val days = dayPattern(profile.daysPerWeek)
         val exerciseCount = exerciseCount(profile.minutesPerSession)
@@ -27,7 +27,10 @@ class PlanGenerator {
                 day = day,
                 title = "${focusTitle(profile.goal)} / ${letter[index % letter.size]}",
                 movements = seeds.map { it.movement }.distinct(),
-                exercises = seeds.map { it.toExercise(profile.experience) },
+                exercises = progress(
+                    exercises = seeds.map { it.toExercise(profile.experience) },
+                    weekIndex = weekIndex,
+                ),
                 estimatedMinutes = profile.minutesPerSession,
             )
         }
@@ -38,6 +41,22 @@ class PlanGenerator {
             weeks = 4,
             workouts = workouts,
         )
+    }
+
+    /**
+     * Each week adds one more set to the front of the session, up to three
+     * movements and five sets. Week one is the baseline.
+     */
+    private fun progress(exercises: List<Exercise>, weekIndex: Int): List<Exercise> {
+        if (weekIndex <= 1) return exercises
+        val boosted = (weekIndex - 1).coerceIn(0, 3)
+        return exercises.mapIndexed { index, exercise ->
+            if (index < boosted && exercise.sets < 5) {
+                exercise.copy(sets = exercise.sets + 1)
+            } else {
+                exercise
+            }
+        }
     }
 
     private fun templatesFor(goal: Goal): List<List<ExerciseSeed>> = when (goal) {

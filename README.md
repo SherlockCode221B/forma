@@ -27,8 +27,8 @@ run.
   week, session length, and name. Nothing else is asked.
 - **A generated four-week plan** — workout days, movement patterns, set and rep
   ranges, and session length all follow from the answers. The plan shows which
-  of its four weeks you are in. Changing a goal or schedule is a change of
-  inputs, not a locked template.
+  of its four weeks you are in, adding a set to one more movement each week.
+  Changing a goal or schedule is a change of inputs, not a locked template.
 - **A workout player** — animated side-view figure, exercise stats, coach cue,
   tappable set logging, and a rest countdown between sets that can be skipped.
 - **A form guide** — tap the drawing or any exercise in the list for a larger

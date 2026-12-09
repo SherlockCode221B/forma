@@ -81,4 +81,46 @@ class PlanGeneratorTest {
             plan.workouts.map { it.day },
         )
     }
+
+    @Test
+    fun `week one is the default baseline`() {
+        assertEquals(generator.generate(profile()), generator.generate(profile(), 1))
+    }
+
+    @Test
+    fun `later weeks add sets to the front of the session`() {
+        val week1 = generator.generate(profile(), 1).workouts.first().exercises
+        val week2 = generator.generate(profile(), 2).workouts.first().exercises
+        val week3 = generator.generate(profile(), 3).workouts.first().exercises
+        val week4 = generator.generate(profile(), 4).workouts.first().exercises
+
+        assertEquals(week1[0].sets + 1, week2[0].sets)
+        assertEquals(week1[1].sets, week2[1].sets)
+
+        assertEquals(week1[0].sets + 1, week3[0].sets)
+        assertEquals(week1[1].sets + 1, week3[1].sets)
+        assertEquals(week1[2].sets, week3[2].sets)
+
+        assertEquals(week1[2].sets + 1, week4[2].sets)
+    }
+
+    @Test
+    fun `volume grows every week`() {
+        val totals = (1..4).map { week ->
+            generator.generate(profile(days = 4), week)
+                .workouts.flatMap { it.exercises }.sumOf { it.sets }
+        }
+        totals.zipWithNext().forEach { (earlier, later) ->
+            assertTrue("$later should be greater than $earlier", later > earlier)
+        }
+    }
+
+    @Test
+    fun `progressed sets stay within five`() {
+        val plan = generator.generate(
+            profile(experience = Experience.ADVANCED),
+            weekIndex = 4,
+        )
+        assertTrue(plan.workouts.flatMap { it.exercises }.all { it.sets <= 5 })
+    }
 }
