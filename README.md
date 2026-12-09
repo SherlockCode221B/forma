@@ -7,6 +7,20 @@ tailored plan from a short first-launch interview, then guides every session
 with custom 2D vector motion — no accounts, no ads, no analytics, and no
 network permission in the release app.
 
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="240" alt="Forma home screen with the week strip, workout card, and fuel targets" />
+  <img src="docs/screenshots/workout.jpg" width="240" alt="Workout player with an animated line figure and set chips" />
+  <img src="docs/screenshots/exercise-detail.jpg" width="240" alt="Exercise form guide with a large animation and coaching notes" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/welcome.jpg" width="240" alt="Welcome screen" />
+  <img src="docs/screenshots/fuel.jpg" width="240" alt="Daily calorie and macro targets from body stats" />
+  <img src="docs/screenshots/diary.jpg" width="240" alt="Training log grouped by month" />
+</p>
+
+Captured by the screenshot suite in CI. Dark themes are included in the same
+run.
+
 ## What works today
 
 - **Welcome and a five-step interview** — goal, training experience, days per
