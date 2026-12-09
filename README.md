@@ -7,11 +7,24 @@ tailored plan from a short first-launch interview, then guides every session
 with custom 2D vector motion — no accounts, no ads, no analytics, and no
 network permission in the release app.
 
-## Status
+## What works today
 
-Foundation. The repository currently contains the Android project skeleton and
-CI pipeline. The welcome flow, plan engine, and motion rig are being built in
-public.
+- **Welcome and a five-step interview** — goal, training experience, days per
+  week, session length, and name. Nothing else is asked.
+- **A generated four-week plan** — workout days, movement patterns, set and rep
+  ranges, and session length all follow from the answers. Changing a goal or
+  schedule is a change of inputs, not a locked template.
+- **A workout player** — animated side-view figure, exercise stats, coach cue,
+  and tappable set logging so you can keep count without a notebook.
+- **A form guide** — tap the drawing or any exercise in the list for a larger
+  animation, the coaching cue, and three durable form notes.
+- **Session completion** — log the work, see the totals, and return to a plan
+  that says "kept today" on the week strip.
+- **Fuel targets** — calorie and protein/carb/fat targets from height, weight,
+  age, and training load. Numbers only: no food database, no logging, no
+  cloud.
+- **Light and dark themes**, bundled variable fonts, and a launcher mark drawn
+  as a vector.
 
 ## Principles
 
@@ -24,16 +37,29 @@ public.
 - **Motion that teaches.** Every movement is demonstrated with lightweight 2D
   vector animation drawn in Compose — no video files.
 - **Designed, not templated.** A distinctive _Kinetic Editorial_ visual system:
-  expressive type, disciplined grids, and motion with intent.
+  warm paper, ink typography, Signal orange and Volt lime, oversized editorial
+  composition, and motion with intent.
+
+## Design system
+
+- **Bricolage Grotesque** for display type and **Instrument Sans** for UI and
+  body copy, both bundled as variable fonts under the SIL Open Font License.
+- A single custom theme in `ui/theme` defines colour, type, shape, and motion.
+- Motion is disabled in screenshot tests through `LocalFormaMotionEnabled`, so
+  infinite animations never block rendering.
 
 ## Tech stack
 
-- Kotlin + Jetpack Compose + Material 3
-- AGP 9.5 · Gradle 9.6 · JDK 17 · compileSdk 37.2 · minSdk 26
-- MVVM / unidirectional data flow
-- Room, DataStore, WorkManager, Navigation 3
+- Kotlin 2.3 · Jetpack Compose (BOM 2026.12) · Material 3
+- AGP 9.5 · Gradle 9.6 · JDK 17 · compileSdk 37.2 · targetSdk 37 · minSdk 26
+- MVVM with unidirectional state; no navigation library — screens are driven by
+  a small amount of saved UI state
+- Preferences DataStore for the profile, body stats, and last session
 - Custom Compose Canvas motion rig
-- Roborazzi screenshot tests (CI-rendered, no device required)
+- Roborazzi + Robolectric screenshot tests rendered on the JVM in CI, no device
+  or emulator required
+- Room, WorkManager, and a full history layer are deliberately deferred until
+  the foundation settles
 
 ## Building
 
@@ -41,18 +67,25 @@ The project is built entirely in GitHub Actions, so no local Android SDK is
 required. If you have a local toolchain:
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleDebug            # debug APK
+./gradlew recordRoborazziDebug     # render screenshots
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/`.
+The debug APK is written to `app/build/outputs/apk/debug/`. CI runs unit tests,
+renders the screenshot suite, and uploads both the APK and the PNG captures as
+workflow artifacts.
 
-CI runs unit tests and builds a debug APK on every push and pull request. The
-APK is available as a workflow artifact.
+## Privacy
+
+Forma collects nothing. There is no `INTERNET` permission in the manifest, no
+analytics SDK, and no remote configuration. Clearing app data removes
+everything Forma knows about you.
 
 ## Contributing
 
 Issues and pull requests are welcome. Keep changes offline-first: any feature
-that needs the network does not belong in Forma.
+that needs the network does not belong in Forma. New movement animations and
+additional exercise seeds are especially useful.
 
 ## License
 
