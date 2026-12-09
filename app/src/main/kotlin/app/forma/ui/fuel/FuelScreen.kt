@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -162,42 +163,36 @@ fun FuelScreen(
 
             Spacer(Modifier.height(26.dp))
             EditorialLabel("Your body")
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Stepper(
-                    label = "HEIGHT",
-                    value = height,
-                    unit = "CM",
-                    range = 140..210,
-                    decrementDescription = "Decrease height",
-                    incrementDescription = "Increase height",
-                    onChange = { height = it },
-                    modifier = Modifier.weight(1f),
-                )
-                Stepper(
-                    label = "WEIGHT",
-                    value = weight,
-                    unit = "KG",
-                    range = 40..160,
-                    decrementDescription = "Decrease weight",
-                    incrementDescription = "Increase weight",
-                    onChange = { weight = it },
-                    modifier = Modifier.weight(1f),
-                )
-                Stepper(
-                    label = "AGE",
-                    value = age,
-                    unit = "YRS",
-                    range = 16..80,
-                    decrementDescription = "Decrease age",
-                    incrementDescription = "Increase age",
-                    onChange = { age = it },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            Spacer(Modifier.height(6.dp))
+            Stepper(
+                label = "HEIGHT",
+                value = height,
+                unit = "CM",
+                range = 140..210,
+                decrementDescription = "Decrease height",
+                incrementDescription = "Increase height",
+                onChange = { height = it },
+            )
+            EditorialRule(color = colors.outline.copy(alpha = 0.24f))
+            Stepper(
+                label = "WEIGHT",
+                value = weight,
+                unit = "KG",
+                range = 40..160,
+                decrementDescription = "Decrease weight",
+                incrementDescription = "Increase weight",
+                onChange = { weight = it },
+            )
+            EditorialRule(color = colors.outline.copy(alpha = 0.24f))
+            Stepper(
+                label = "AGE",
+                value = age,
+                unit = "YRS",
+                range = 16..80,
+                decrementDescription = "Decrease age",
+                incrementDescription = "Increase age",
+                onChange = { age = it },
+            )
 
             Spacer(Modifier.height(22.dp))
             Text(
@@ -294,46 +289,49 @@ private fun Stepper(
     decrementDescription: String,
     incrementDescription: String,
     onChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
+            modifier = Modifier.weight(1f),
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
-        Spacer(Modifier.height(8.dp))
+        StepButton(
+            symbol = "−",
+            description = decrementDescription,
+            enabled = value > range.first,
+            onClick = { onChange((value - 1).coerceIn(range)) },
+        )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.width(96.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            StepButton(
-                symbol = "−",
-                description = decrementDescription,
-                enabled = value > range.first,
-                onClick = { onChange((value - 1).coerceIn(range)) },
+            Text(
+                text = value.toString(),
+                color = colors.onBackground,
+                style = MaterialTheme.typography.headlineSmall,
             )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = value.toString(),
-                    color = colors.onBackground,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(
-                    text = unit,
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-            StepButton(
-                symbol = "+",
-                description = incrementDescription,
-                enabled = value < range.last,
-                onClick = { onChange((value + 1).coerceIn(range)) },
+            Text(
+                text = unit,
+                modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
             )
         }
+        StepButton(
+            symbol = "+",
+            description = incrementDescription,
+            enabled = value < range.last,
+            onClick = { onChange((value + 1).coerceIn(range)) },
+        )
     }
 }
 
@@ -345,24 +343,34 @@ private fun StepButton(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .border(
-                width = 1.dp,
-                color = colors.outline.copy(alpha = if (enabled) 0.55f else 0.2f),
-                shape = CircleShape,
-            )
-            .clickable(enabled = enabled, onClick = onClick)
+            .size(48.dp)
+            .clickable(enabled = enabled) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = symbol,
-            color = if (enabled) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.4f),
-            style = MaterialTheme.typography.labelLarge,
-        )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .border(
+                    width = 1.dp,
+                    color = colors.outline.copy(alpha = if (enabled) 0.55f else 0.2f),
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = symbol,
+                color = if (enabled) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.4f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 

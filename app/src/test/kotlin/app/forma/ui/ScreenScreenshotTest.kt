@@ -242,6 +242,29 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun fuelBody() {
+        capture(
+            "fuel-body",
+            prepare = {
+                composeRule.onNodeWithText("SEX AT BIRTH").performScrollTo()
+                composeRule.waitForIdle()
+            },
+        ) {
+            FuelScreen(
+                profile = profile,
+                saved = BodyStats(
+                    heightCm = 172,
+                    weightKg = 68,
+                    age = 31,
+                    sex = BiologicalSex.FEMALE,
+                ),
+                onSave = {},
+                onClose = {},
+            )
+        }
+    }
+
+    @Test
     fun fuelDark() {
         capture("fuel-dark", dark = true) {
             FuelScreen(
