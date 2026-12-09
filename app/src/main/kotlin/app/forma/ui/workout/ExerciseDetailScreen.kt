@@ -81,17 +81,17 @@ fun ExerciseDetailScreen(
                 DetailStat(value = exercise.movement.patternLabel, label = "PATTERN")
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
             MovementPlate(
                 exerciseName = exercise.name,
                 pose = exercise.movement.toFigurePose(),
                 index = index,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(296.dp),
+                    .height(264.dp),
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
             EditorialRule()
             Spacer(Modifier.height(16.dp))
             Text(

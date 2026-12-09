@@ -135,6 +135,7 @@ fun HomeScreen(
                 today = today,
                 monday = monday,
                 plan = plan,
+                completedDay = plan.workouts.firstOrNull { it.id == keptWorkoutId }?.day,
             )
 
             Spacer(Modifier.height(28.dp))
@@ -169,6 +170,7 @@ fun HomeScreen(
                 WeekRow(
                     workout = workout,
                     isToday = workout.day == today.dayOfWeek,
+                    completed = workout.id == keptWorkoutId,
                     onClick = { onStartWorkout(workout) },
                 )
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
@@ -190,6 +192,7 @@ private fun WeekStrip(
     today: LocalDate,
     monday: LocalDate,
     plan: TrainingPlan,
+    completedDay: DayOfWeek?,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -200,6 +203,7 @@ private fun WeekStrip(
             val date = monday.plusDays((day.value - 1).toLong())
             val hasWorkout = plan.workouts.any { it.day == day }
             val isToday = today.dayOfWeek == day
+            val isKept = completedDay == day
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -213,9 +217,15 @@ private fun WeekStrip(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(if (isToday) colors.onBackground else Color.Transparent)
+                        .background(
+                            when {
+                                isKept -> colors.primary
+                                isToday -> colors.onBackground
+                                else -> Color.Transparent
+                            },
+                        )
                         .then(
-                            if (hasWorkout && !isToday) {
+                            if (hasWorkout && !isToday && !isKept) {
                                 Modifier.border(
                                     width = 1.dp,
                                     color = colors.outline.copy(alpha = 0.55f),
@@ -229,7 +239,11 @@ private fun WeekStrip(
                 ) {
                     Text(
                         text = date.dayOfMonth.toString(),
-                        color = if (isToday) colors.background else colors.onBackground,
+                        color = when {
+                            isKept -> colors.onPrimary
+                            isToday -> colors.background
+                            else -> colors.onBackground
+                        },
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -357,6 +371,7 @@ private fun WorkoutCard(
 private fun WeekRow(
     workout: Workout,
     isToday: Boolean,
+    completed: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -389,8 +404,8 @@ private fun WeekRow(
             )
         }
         Text(
-            text = "${workout.estimatedMinutes} min",
-            color = colors.onSurfaceVariant,
+            text = if (completed) "KEPT" else "${workout.estimatedMinutes} min",
+            color = if (completed) colors.primary else colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
     }

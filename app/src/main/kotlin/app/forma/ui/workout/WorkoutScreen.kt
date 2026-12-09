@@ -133,6 +133,11 @@ fun WorkoutScreen(
                 exerciseName = exercise.name,
                 pose = exercise.movement.toFigurePose(),
                 index = index,
+                hint = "TAP FOR FORM",
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    guideIndex = index
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(310.dp),

@@ -2,6 +2,7 @@ package app.forma.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,8 @@ fun MovementPlate(
     pose: FigurePose,
     index: Int,
     modifier: Modifier = Modifier,
+    hint: String = "SIDE VIEW",
+    onClick: (() -> Unit)? = null,
 ) {
     val plate = if (MaterialTheme.colorScheme.background.isDarkBackground()) {
         MaterialTheme.colorScheme.surfaceVariant
@@ -47,7 +50,14 @@ fun MovementPlate(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(26.dp))
-            .background(plate),
+            .background(plate)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val step = 28.dp.toPx()
@@ -84,7 +94,7 @@ fun MovementPlate(
                 accent = Signal,
             )
             Text(
-                text = "SIDE VIEW",
+                text = hint,
                 color = PlateBone.copy(alpha = 0.34f),
                 style = MaterialTheme.typography.labelSmall,
             )
