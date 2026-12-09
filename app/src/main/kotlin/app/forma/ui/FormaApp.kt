@@ -23,6 +23,7 @@ import app.forma.domain.history.StreakCalculator
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.ui.diary.DiaryScreen
+import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
@@ -44,6 +45,7 @@ fun FormaApp(
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
     var fuelOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
+    var eraseOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier.fillMaxSize()) {
         when (val current = state) {
@@ -103,6 +105,14 @@ fun FormaApp(
                         sessions = sessions,
                         onClose = { logOpen = false },
                     )
+                } else if (eraseOpen) {
+                    EraseScreen(
+                        onCancel = { eraseOpen = false },
+                        onConfirm = {
+                            eraseOpen = false
+                            viewModel.eraseEverything()
+                        },
+                    )
                 } else if (fuelOpen) {
                     FuelScreen(
                         profile = current.profile,
@@ -123,7 +133,7 @@ fun FormaApp(
                         onOpenFuel = { fuelOpen = true },
                         onOpenLog = { logOpen = true },
                         onEditProfile = viewModel::startInterview,
-                        onEraseData = viewModel::eraseEverything,
+                        onEraseRequest = { eraseOpen = true },
                         onStartWorkout = {
                             finishedSets = null
                             activeWorkoutId = it.id

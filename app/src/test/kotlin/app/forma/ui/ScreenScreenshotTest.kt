@@ -19,6 +19,7 @@ import app.forma.domain.model.UserProfile
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.ui.diary.DiaryScreen
+import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
@@ -186,22 +187,16 @@ class ScreenScreenshotTest {
     }
 
     @Test
-    fun homeErase() {
-        capture(
-            "home-erase",
-            prepare = {
-                composeRule.onNodeWithText("Erase my data").performScrollTo().performClick()
-                composeRule.waitForIdle()
-                composeRule.onNodeWithText("Erase").performScrollTo()
-                composeRule.waitForIdle()
-            },
-        ) {
-            HomeScreen(
-                profile = profile,
-                plan = plan,
-                onStartWorkout = {},
-                onEraseData = {},
-            )
+    fun erase() {
+        capture("erase") {
+            EraseScreen(onCancel = {}, onConfirm = {})
+        }
+    }
+
+    @Test
+    fun eraseDark() {
+        capture("erase-dark", dark = true) {
+            EraseScreen(onCancel = {}, onConfirm = {})
         }
     }
 
