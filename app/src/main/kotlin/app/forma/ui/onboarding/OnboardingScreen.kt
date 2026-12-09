@@ -326,6 +326,14 @@ private fun ChoiceStep(
             )
         }
     }
+    Spacer(Modifier.height(30.dp))
+    EditorialRule(Modifier.fillMaxWidth(0.34f))
+    Spacer(Modifier.height(12.dp))
+    Text(
+        text = "Your answers stay on this phone. No account, no cloud.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable

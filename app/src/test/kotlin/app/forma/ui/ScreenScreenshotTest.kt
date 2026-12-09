@@ -1,8 +1,12 @@
 package app.forma.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
@@ -56,8 +60,68 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun onboardingExperience() {
+        capture(
+            "onboarding-experience",
+            prepare = {
+                reachExperience()
+                choose("Getting back")
+            },
+        ) {
+            OnboardingScreen(onComplete = {}, onBack = {})
+        }
+    }
+
+    @Test
+    fun onboardingDays() {
+        capture(
+            "onboarding-days",
+            prepare = {
+                reachDays()
+                choose("4")
+            },
+        ) {
+            OnboardingScreen(onComplete = {}, onBack = {})
+        }
+    }
+
+    @Test
+    fun onboardingMinutes() {
+        capture(
+            "onboarding-minutes",
+            prepare = {
+                reachMinutes()
+                choose("25")
+            },
+        ) {
+            OnboardingScreen(onComplete = {}, onBack = {})
+        }
+    }
+
+    @Test
+    fun onboardingName() {
+        capture(
+            "onboarding-name",
+            prepare = {
+                reachName()
+                composeRule.onNode(hasSetTextAction()).performTextReplacement("Alex")
+                composeRule.waitForIdle()
+            },
+        ) {
+            OnboardingScreen(onComplete = {}, onBack = {})
+        }
+    }
+
+    @Test
     fun home() {
         capture("home") {
+            HomeScreen(profile = profile, plan = plan, onStartWorkout = {})
+        }
+    }
+
+    @Test
+    fun homeDark() {
+        capture("home-dark", dark = true) {
             HomeScreen(profile = profile, plan = plan, onStartWorkout = {})
         }
     }
@@ -69,9 +133,43 @@ class ScreenScreenshotTest {
         }
     }
 
+    private fun reachExperience() {
+        choose("Build strength")
+        continueStep()
+    }
+
+    private fun reachDays() {
+        reachExperience()
+        choose("Getting back")
+        continueStep()
+    }
+
+    private fun reachMinutes() {
+        reachDays()
+        choose("4")
+        continueStep()
+    }
+
+    private fun reachName() {
+        reachMinutes()
+        choose("25")
+        continueStep()
+    }
+
+    private fun choose(text: String) {
+        composeRule.onNodeWithText(text).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun continueStep() {
+        composeRule.onNodeWithText("Continue").performClick()
+        composeRule.waitForIdle()
+    }
+
     private fun capture(
         name: String,
         dark: Boolean = false,
+        prepare: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         composeRule.setContent {
@@ -80,6 +178,7 @@ class ScreenScreenshotTest {
             }
         }
         composeRule.waitForIdle()
+        prepare()
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 }

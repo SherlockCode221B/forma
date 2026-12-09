@@ -219,11 +219,6 @@ fun FigurePlate(modifier: Modifier = Modifier) {
                     color = line.copy(alpha = 0.72f),
                     accent = Color(0xFFF04A22),
                 )
-                Text(
-                    text = "Slow down to own the bottom.",
-                    color = line.copy(alpha = 0.52f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
             Text(
                 text = "MOTION\nSTUDY",
