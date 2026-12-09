@@ -291,7 +291,7 @@ private fun WorkoutCard(
                 lineColor = CardBone,
                 jointColor = Signal,
                 accentColor = Volt,
-                contentDescription = "Animated demonstration of ${workout.exercises.firstOrNull()?.name ?: "the first movement"}",
+                description = "Animated demonstration of ${workout.exercises.firstOrNull()?.name ?: "the first movement"}",
             )
         }
 

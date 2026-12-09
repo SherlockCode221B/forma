@@ -50,25 +50,28 @@ fun MotionFigure(
     lineColor: Color = Color(0xFFF4EFE2),
     jointColor: Color = Color(0xFFF04A22),
     accentColor: Color = Color(0xFFD9FF45),
-    contentDescription: String = "Animated exercise demonstration",
+    description: String = "Animated exercise demonstration",
     animate: Boolean = LocalFormaMotionEnabled.current,
 ) {
-    val transition = rememberInfiniteTransition(label = "figure")
-    val animatedPhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = FormaMotion.FigureMillis,
-                easing = FastOutSlowInEasing,
+    val phase = if (animate) {
+        val transition = rememberInfiniteTransition(label = "figure")
+        val animatedPhase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = FormaMotion.FigureMillis,
+                    easing = FastOutSlowInEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
             ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "phase",
-    )
-    val phase = if (animate) animatedPhase else 0.34f
+            label = "phase",
+        )
+        animatedPhase
+    } else {
+        0.34f
+    }
 
-    val description = contentDescription
     Canvas(
         modifier = modifier.semantics {
             contentDescription = description

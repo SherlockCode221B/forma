@@ -270,7 +270,7 @@ private fun MovementPlate(
             lineColor = PlateBone,
             jointColor = Signal,
             accentColor = Volt,
-            contentDescription = "Animated demonstration of $exerciseName",
+            description = "Animated demonstration of $exerciseName",
         )
         Row(
             modifier = Modifier

@@ -203,7 +203,7 @@ fun FigurePlate(modifier: Modifier = Modifier) {
             lineColor = line,
             jointColor = Color(0xFFF04A22),
             accentColor = Color(0xFFD9FF45),
-            contentDescription = "Animated line figure performing a bodyweight squat",
+            description = "Animated line figure performing a bodyweight squat",
         )
 
         Row(
