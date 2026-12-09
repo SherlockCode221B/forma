@@ -94,11 +94,11 @@ internal object ExerciseCatalog {
         Movement.CARDIO,
         "Quiet feet, strong shoulders, steady breath.",
     )
-    val jumpingJack = ExerciseSeed(
-        "jumping_jack",
-        "Jumping jack",
+    val highKnees = ExerciseSeed(
+        "high_knees",
+        "High knees",
         Movement.CARDIO,
-        "Land softly and keep a rhythm you can own.",
+        "Stay tall, drive each knee, and land quietly.",
     )
     val worldsGreatestStretch = ExerciseSeed(
         "worlds_greatest_stretch",
@@ -152,7 +152,7 @@ internal object ExerciseCatalog {
         plank,
         sidePlank,
         mountainClimber,
-        jumpingJack,
+        highKnees,
         worldsGreatestStretch,
         catCow,
         ninetyNinety,

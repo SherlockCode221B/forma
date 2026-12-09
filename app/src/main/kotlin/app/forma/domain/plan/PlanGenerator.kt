@@ -102,10 +102,10 @@ class PlanGenerator {
                 ExerciseCatalog.reverseLunge,
                 ExerciseCatalog.mountainClimber,
                 ExerciseCatalog.plank,
-                ExerciseCatalog.jumpingJack,
+                ExerciseCatalog.highKnees,
             ),
             listOf(
-                ExerciseCatalog.jumpingJack,
+                ExerciseCatalog.highKnees,
                 ExerciseCatalog.inclinePushUp,
                 ExerciseCatalog.gluteBridge,
                 ExerciseCatalog.mountainClimber,
@@ -117,7 +117,7 @@ class PlanGenerator {
                 ExerciseCatalog.pushUp,
                 ExerciseCatalog.calfRaise,
                 ExerciseCatalog.bearPlank,
-                ExerciseCatalog.jumpingJack,
+                ExerciseCatalog.highKnees,
                 ExerciseCatalog.catCow,
             ),
         )
@@ -128,7 +128,7 @@ class PlanGenerator {
                 ExerciseCatalog.inclinePushUp,
                 ExerciseCatalog.gluteBridge,
                 ExerciseCatalog.deadBug,
-                ExerciseCatalog.jumpingJack,
+                ExerciseCatalog.highKnees,
                 ExerciseCatalog.shoulderOpener,
             ),
             listOf(
@@ -144,7 +144,7 @@ class PlanGenerator {
                 ExerciseCatalog.pikePushUp,
                 ExerciseCatalog.goodMorning,
                 ExerciseCatalog.bearPlank,
-                ExerciseCatalog.jumpingJack,
+                ExerciseCatalog.highKnees,
                 ExerciseCatalog.deepSquatHold,
             ),
         )

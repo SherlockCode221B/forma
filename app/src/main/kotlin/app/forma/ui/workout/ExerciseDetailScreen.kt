@@ -27,7 +27,7 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MovementPlate
-import app.forma.ui.components.toFigurePose
+import app.forma.ui.components.figurePose
 
 @Composable
 fun ExerciseDetailScreen(
@@ -84,7 +84,7 @@ fun ExerciseDetailScreen(
             Spacer(Modifier.height(18.dp))
             MovementPlate(
                 exerciseName = exercise.name,
-                pose = exercise.movement.toFigurePose(),
+                pose = exercise.figurePose(),
                 index = index,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -42,7 +42,7 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MovementPlate
-import app.forma.ui.components.toFigurePose
+import app.forma.ui.components.figurePose
 import app.forma.ui.label
 import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.theme.Signal
@@ -160,7 +160,7 @@ fun WorkoutScreen(
             Spacer(Modifier.height(16.dp))
             MovementPlate(
                 exerciseName = exercise.name,
-                pose = exercise.movement.toFigurePose(),
+                pose = exercise.figurePose(),
                 index = index,
                 hint = "TAP FOR FORM",
                 onClick = {

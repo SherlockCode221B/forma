@@ -50,7 +50,7 @@ class ScreenScreenshotTest {
         experience = Experience.RETURNING,
         daysPerWeek = 4,
         minutesPerSession = 25,
-        createdAtEpochDay = 20_000,
+        createdAtEpochDay = LocalDate.now().toEpochDay(),
     )
     private val plan = PlanGenerator().generate(profile)
 
@@ -395,6 +395,35 @@ class ScreenScreenshotTest {
         val exercise = workout.exercises.firstOrNull { it.movement == Movement.HINGE }
             ?: workout.exercises.first()
         capture("exercise-detail-dark", dark = true) {
+            ExerciseDetailScreen(
+                exercise = exercise,
+                index = workout.exercises.indexOf(exercise),
+                total = workout.exercises.size,
+                onBack = {},
+            )
+        }
+    }
+
+    @Test
+    fun exerciseDetailBridge() {
+        val workout = plan.workouts.first { it.exercises.any { e -> e.id == "glute_bridge" } }
+        val exercise = workout.exercises.first { it.id == "glute_bridge" }
+        capture("exercise-detail-bridge") {
+            ExerciseDetailScreen(
+                exercise = exercise,
+                index = workout.exercises.indexOf(exercise),
+                total = workout.exercises.size,
+                onBack = {},
+            )
+        }
+    }
+
+    @Test
+    fun exerciseDetailHighKnees() {
+        val fatPlan = PlanGenerator().generate(profile.copy(goal = Goal.FAT_LOSS))
+        val workout = fatPlan.workouts.first { it.exercises.any { e -> e.id == "high_knees" } }
+        val exercise = workout.exercises.first { it.id == "high_knees" }
+        capture("exercise-detail-high-knees") {
             ExerciseDetailScreen(
                 exercise = exercise,
                 index = workout.exercises.indexOf(exercise),

@@ -44,7 +44,7 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MotionFigure
-import app.forma.ui.components.toFigurePose
+import app.forma.ui.components.figurePose
 import app.forma.ui.label
 import app.forma.ui.theme.Signal
 import app.forma.ui.theme.Volt
@@ -441,7 +441,7 @@ private fun WorkoutCard(
     completed: Boolean,
     onStart: () -> Unit,
 ) {
-    val firstPose = workout.exercises.firstOrNull()?.movement?.toFigurePose() ?: FigurePose.SQUAT
+    val firstPose = workout.exercises.firstOrNull()?.figurePose() ?: FigurePose.SQUAT
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val cardColor = if (dark) MaterialTheme.colorScheme.surfaceVariant else CardInk
     Column(

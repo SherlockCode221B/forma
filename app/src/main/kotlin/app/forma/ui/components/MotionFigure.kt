@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.Exercise
 import app.forma.domain.model.Movement
 import app.forma.ui.theme.FormaMotion
 import app.forma.ui.theme.LocalFormaMotionEnabled
@@ -28,6 +29,9 @@ enum class FigurePose {
     HINGE,
     LUNGE,
     PLANK,
+    BRIDGE,
+    CALF_RAISE,
+    HIGH_KNEES,
 }
 
 fun Movement.toFigurePose(): FigurePose = when (this) {
@@ -37,6 +41,14 @@ fun Movement.toFigurePose(): FigurePose = when (this) {
     Movement.HINGE -> FigurePose.HINGE
     Movement.PLANK, Movement.CORE, Movement.CARDIO -> FigurePose.PLANK
     Movement.MOBILITY -> FigurePose.HINGE
+}
+
+/** Some movements deserve their own drawing rather than a family stand-in. */
+fun Exercise.figurePose(): FigurePose = when (id) {
+    "glute_bridge" -> FigurePose.BRIDGE
+    "calf_raise" -> FigurePose.CALF_RAISE
+    "high_knees" -> FigurePose.HIGH_KNEES
+    else -> movement.toFigurePose()
 }
 
 /**
@@ -237,6 +249,52 @@ private fun jointsFor(pose: FigurePose, phase: Float): Joints {
                 toe = Offset(0.13f, 0.80f + lift),
                 elbow = Offset(0.63f, 0.83f),
                 hand = Offset(0.74f, 0.83f),
+            )
+        }
+
+        FigurePose.BRIDGE -> {
+            val hip = Offset(0.50f - 0.03f * p, 0.79f - 0.14f * p)
+            Joints(
+                head = Offset(0.17f, 0.79f),
+                shoulder = Offset(0.28f, 0.80f),
+                hip = hip,
+                knee = Offset(0.62f + 0.02f * p, 0.70f - 0.02f * p),
+                ankle = Offset(0.71f, 0.84f),
+                toe = Offset(0.80f, 0.855f),
+                elbow = Offset(0.33f, 0.85f),
+                hand = Offset(0.43f, 0.855f),
+                farKnee = Offset(0.60f + 0.02f * p, 0.71f - 0.02f * p),
+                farAnkle = Offset(0.69f, 0.85f),
+            )
+        }
+
+        FigurePose.CALF_RAISE -> {
+            val lift = 0.035f * p
+            Joints(
+                head = Offset(0.53f, 0.195f - lift),
+                shoulder = Offset(0.50f, 0.29f - lift),
+                hip = Offset(0.50f, 0.50f - lift),
+                knee = Offset(0.50f, 0.66f - lift),
+                ankle = Offset(0.50f - 0.005f * p, 0.84f - 0.025f * p),
+                toe = Offset(0.60f, 0.855f),
+                elbow = Offset(0.54f, 0.42f - lift),
+                hand = Offset(0.55f, 0.54f - lift),
+            )
+        }
+
+        FigurePose.HIGH_KNEES -> {
+            val bob = 0.010f * p
+            Joints(
+                head = Offset(0.53f, 0.195f - bob),
+                shoulder = Offset(0.50f, 0.29f - bob),
+                hip = Offset(0.50f, 0.50f - bob),
+                knee = Offset(0.50f, 0.66f - bob),
+                ankle = Offset(0.50f, 0.84f),
+                toe = Offset(0.60f, 0.855f),
+                elbow = Offset(0.54f + 0.05f * p, 0.40f - 0.04f * p),
+                hand = Offset(0.55f + 0.11f * p, 0.52f - 0.10f * p),
+                farKnee = Offset(0.44f + 0.14f * p, 0.66f - 0.14f * p - bob),
+                farAnkle = Offset(0.43f + 0.09f * p, 0.84f - 0.22f * p),
             )
         }
     }
