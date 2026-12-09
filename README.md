@@ -78,8 +78,8 @@ run.
 - Custom Compose Canvas motion rig
 - Roborazzi + Robolectric screenshot tests rendered on the JVM in CI, no device
   or emulator required
-- Room, WorkManager, and a full history layer are deliberately deferred until
-  the foundation settles
+- Room and WorkManager are deliberately deferred until the data needs outgrow
+  Preferences DataStore
 
 ## Building
 
