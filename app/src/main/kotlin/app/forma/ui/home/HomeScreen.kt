@@ -65,6 +65,7 @@ fun HomeScreen(
     onStartWorkout: (Workout) -> Unit,
     lastSession: SessionLog? = null,
     targets: MacroTargets? = null,
+    streak: Int = 0,
     onOpenFuel: () -> Unit = {},
     onOpenLog: () -> Unit = {},
     onEditProfile: () -> Unit = {},
@@ -144,6 +145,23 @@ fun HomeScreen(
                 plan = plan,
                 completedDay = plan.workouts.firstOrNull { it.id == keptWorkoutId }?.day,
             )
+            if (streak >= 2) {
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary),
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        text = "$streak DAYS KEPT IN A ROW",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
 
             Spacer(Modifier.height(28.dp))
             EditorialLabel(

@@ -62,7 +62,7 @@ class ProfileStore(private val context: Context) {
     }
 
     val sessions: Flow<List<SessionLog>> = preferences.map { values ->
-        SessionLogCodec.decode(values[Keys.Sessions])
+        historyOf(values)
     }
 
     val bodyStats: Flow<BodyStats?> = preferences.map { values ->
@@ -105,25 +105,43 @@ class ProfileStore(private val context: Context) {
 
     suspend fun recordSession(workoutId: String, epochDay: Long, loggedSets: Int) {
         context.profileDataStore.edit { preferences ->
+            val history = historyOf(preferences).toMutableList()
+            history.add(
+                0,
+                SessionLog(
+                    workoutId = workoutId,
+                    epochDay = epochDay,
+                    loggedSets = loggedSets,
+                ),
+            )
             preferences[Keys.LastWorkoutId] = workoutId
             preferences[Keys.LastSessionDay] = epochDay
             preferences[Keys.LastSessionSets] = loggedSets
-            val history = SessionLogCodec.decode(preferences[Keys.Sessions])
-            val updated = (
-                listOf(
-                    SessionLog(
-                        workoutId = workoutId,
-                        epochDay = epochDay,
-                        loggedSets = loggedSets,
-                    ),
-                ) + history
-                ).take(SessionLogCodec.MaxEntries)
-            preferences[Keys.Sessions] = SessionLogCodec.encode(updated)
+            preferences[Keys.Sessions] = SessionLogCodec.encode(
+                history.take(SessionLogCodec.MaxEntries),
+            )
         }
     }
 
     suspend fun clear() {
         context.profileDataStore.edit { it.clear() }
+    }
+
+    /**
+     * Before the log existed, only the last session was stored. Seed history
+     * with it so an existing install does not start empty.
+     */
+    private fun historyOf(preferences: Preferences): List<SessionLog> {
+        preferences[Keys.Sessions]?.let { return SessionLogCodec.decode(it) }
+        val workoutId = preferences[Keys.LastWorkoutId] ?: return emptyList()
+        val epochDay = preferences[Keys.LastSessionDay] ?: return emptyList()
+        return listOf(
+            SessionLog(
+                workoutId = workoutId,
+                epochDay = epochDay,
+                loggedSets = preferences[Keys.LastSessionSets] ?: 0,
+            ),
+        )
     }
 
     private inline fun <reified T : Enum<T>> String?.toEnum(fallback: T): T =

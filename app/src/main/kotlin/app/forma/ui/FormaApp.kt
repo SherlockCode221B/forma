@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forma.domain.history.StreakCalculator
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.ui.diary.DiaryScreen
@@ -28,6 +29,7 @@ import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
+import java.time.LocalDate
 
 @Composable
 fun FormaApp(
@@ -64,6 +66,9 @@ fun FormaApp(
                 }
                 val targets = remember(current.profile, bodyStats) {
                     bodyStats?.let { NutritionCalculator.targets(current.profile, it) }
+                }
+                val streak = remember(sessions) {
+                    StreakCalculator.current(sessions, LocalDate.now())
                 }
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
@@ -114,6 +119,7 @@ fun FormaApp(
                         plan = plan,
                         lastSession = lastSession,
                         targets = targets,
+                        streak = streak,
                         onOpenFuel = { fuelOpen = true },
                         onOpenLog = { logOpen = true },
                         onEditProfile = viewModel::startInterview,

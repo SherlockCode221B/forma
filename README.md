@@ -23,6 +23,8 @@ network permission in the release app.
 - **A training log** — every finished session with its date, sets, and workout,
   grouped by month, plus lifetime session, set, and day counts. Stored on
   device and capped so the app stays small.
+- **A streak** — consecutive kept days, shown on the plan once you have two in
+  a row.
 - **Fuel targets** — calorie and protein/carb/fat targets from height, weight,
   age, and training load. Numbers only: no food database, no logging, no
   cloud.

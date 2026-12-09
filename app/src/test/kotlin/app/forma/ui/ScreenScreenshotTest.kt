@@ -166,6 +166,26 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun homeStreak() {
+        val today = LocalDate.now()
+        val next = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
+            ?: plan.workouts.first()
+        capture("home-streak") {
+            HomeScreen(
+                profile = profile,
+                plan = plan,
+                onStartWorkout = {},
+                lastSession = SessionLog(
+                    workoutId = next.id,
+                    epochDay = today.toEpochDay(),
+                    loggedSets = 9,
+                ),
+                streak = 6,
+            )
+        }
+    }
+
+    @Test
     fun homeFuel() {
         val stats = BodyStats(
             heightCm = 172,
