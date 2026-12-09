@@ -26,8 +26,9 @@ run.
 - **Welcome and a five-step interview** — goal, training experience, days per
   week, session length, and name. Nothing else is asked.
 - **A generated four-week plan** — workout days, movement patterns, set and rep
-  ranges, and session length all follow from the answers. Changing a goal or
-  schedule is a change of inputs, not a locked template.
+  ranges, and session length all follow from the answers. The plan shows which
+  of its four weeks you are in. Changing a goal or schedule is a change of
+  inputs, not a locked template.
 - **A workout player** — animated side-view figure, exercise stats, coach cue,
   and tappable set logging so you can keep count without a notebook.
 - **A form guide** — tap the drawing or any exercise in the list for a larger

@@ -39,6 +39,7 @@ import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.UserProfile
 import app.forma.domain.model.Workout
+import app.forma.domain.plan.PlanProgress
 import app.forma.ui.shortLabel
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
@@ -78,6 +79,7 @@ fun HomeScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val today = remember { LocalDate.now() }
+    val weekIndex = PlanProgress.weekIndex(profile.createdAtEpochDay, today)
     var confirmingErase by rememberSaveable { mutableStateOf(false) }
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val currentWorkout = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
@@ -138,11 +140,22 @@ fun HomeScreen(
                 style = MaterialTheme.typography.displayMedium,
             )
             Spacer(Modifier.height(6.dp))
-            Text(
-                text = plan.subtitle,
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = plan.subtitle,
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "WEEK $weekIndex / ${PlanProgress.Weeks}",
+                    color = colors.primary,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
 
             Spacer(Modifier.height(24.dp))
             WeekStrip(
