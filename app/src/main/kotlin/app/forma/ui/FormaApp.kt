@@ -65,7 +65,13 @@ fun FormaApp(
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
                 }
-                if (workout != null && finishedSets != null) {
+                if (viewModel.interviewOpen) {
+                    OnboardingScreen(
+                        onComplete = viewModel::completeInterview,
+                        onBack = viewModel::closeInterview,
+                        initial = current.profile,
+                    )
+                } else if (workout != null && finishedSets != null) {
                     SessionCompleteScreen(
                         workout = workout,
                         loggedSets = finishedSets ?: 0,
@@ -100,6 +106,7 @@ fun FormaApp(
                         lastSession = lastSession,
                         targets = targets,
                         onOpenFuel = { fuelOpen = true },
+                        onEditProfile = viewModel::startInterview,
                         onStartWorkout = {
                             finishedSets = null
                             activeWorkoutId = it.id

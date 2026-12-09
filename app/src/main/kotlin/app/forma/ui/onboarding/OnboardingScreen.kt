@@ -71,14 +71,15 @@ fun OnboardingScreen(
     onComplete: (UserProfile) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initial: UserProfile? = null,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var direction by remember { mutableIntStateOf(1) }
-    var goalName by rememberSaveable { mutableStateOf<String?>(null) }
-    var experienceName by rememberSaveable { mutableStateOf<String?>(null) }
-    var days by rememberSaveable { mutableStateOf<Int?>(null) }
-    var minutes by rememberSaveable { mutableStateOf<Int?>(null) }
-    var name by rememberSaveable { mutableStateOf("") }
+    var goalName by rememberSaveable { mutableStateOf(initial?.goal?.name) }
+    var experienceName by rememberSaveable { mutableStateOf(initial?.experience?.name) }
+    var days by rememberSaveable { mutableStateOf(initial?.daysPerWeek) }
+    var minutes by rememberSaveable { mutableStateOf(initial?.minutesPerSession) }
+    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
 
     val goal = goalName?.let { runCatching { Goal.valueOf(it) }.getOrNull() }
     val experience = experienceName?.let { runCatching { Experience.valueOf(it) }.getOrNull() }
@@ -270,7 +271,7 @@ fun OnboardingScreen(
                         experience = experience ?: Experience.NEW,
                         daysPerWeek = days ?: 3,
                         minutesPerSession = minutes ?: 25,
-                        createdAtEpochDay = LocalDate.now().toEpochDay(),
+                        createdAtEpochDay = initial?.createdAtEpochDay ?: LocalDate.now().toEpochDay(),
                     )
                     onComplete(profile)
                 } else {

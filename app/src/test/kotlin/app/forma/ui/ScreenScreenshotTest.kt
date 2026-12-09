@@ -70,6 +70,13 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun onboardingPrefilled() {
+        capture("onboarding-prefilled") {
+            OnboardingScreen(onComplete = {}, onBack = {}, initial = profile)
+        }
+    }
+
+    @Test
     fun onboardingExperience() {
         capture(
             "onboarding-experience",

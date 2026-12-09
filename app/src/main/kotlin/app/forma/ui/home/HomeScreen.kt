@@ -40,6 +40,7 @@ import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FigurePose
 import app.forma.ui.components.FormaPrimaryButton
+import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MotionFigure
 import app.forma.ui.components.toFigurePose
@@ -65,6 +66,7 @@ fun HomeScreen(
     lastSession: SessionLog? = null,
     targets: MacroTargets? = null,
     onOpenFuel: () -> Unit = {},
+    onEditProfile: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -189,7 +191,10 @@ fun HomeScreen(
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
+            FormaTextButton(text = "Edit my plan", onClick = onEditProfile)
+
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = "“The plan is a promise you keep to yourself.”",
                 color = colors.onSurfaceVariant,
