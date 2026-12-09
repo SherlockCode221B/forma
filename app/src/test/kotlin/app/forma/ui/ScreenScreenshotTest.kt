@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forma.domain.model.BiologicalSex
@@ -164,7 +165,13 @@ class ScreenScreenshotTest {
             age = 31,
             sex = BiologicalSex.FEMALE,
         )
-        capture("home-fuel") {
+        capture(
+            "home-fuel",
+            prepare = {
+                composeRule.onNodeWithText("KCAL / DAY").performScrollTo()
+                composeRule.waitForIdle()
+            },
+        ) {
             HomeScreen(
                 profile = profile,
                 plan = plan,
