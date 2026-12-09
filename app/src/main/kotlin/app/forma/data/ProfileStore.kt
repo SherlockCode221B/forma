@@ -61,6 +61,10 @@ class ProfileStore(private val context: Context) {
         }
     }
 
+    val sessions: Flow<List<SessionLog>> = preferences.map { values ->
+        SessionLogCodec.decode(values[Keys.Sessions])
+    }
+
     val bodyStats: Flow<BodyStats?> = preferences.map { values ->
         val sex = values[Keys.Sex]
         val height = values[Keys.HeightCm]
@@ -104,6 +108,17 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.LastWorkoutId] = workoutId
             preferences[Keys.LastSessionDay] = epochDay
             preferences[Keys.LastSessionSets] = loggedSets
+            val history = SessionLogCodec.decode(preferences[Keys.Sessions])
+            val updated = (
+                listOf(
+                    SessionLog(
+                        workoutId = workoutId,
+                        epochDay = epochDay,
+                        loggedSets = loggedSets,
+                    ),
+                ) + history
+                ).take(SessionLogCodec.MaxEntries)
+            preferences[Keys.Sessions] = SessionLogCodec.encode(updated)
         }
     }
 
@@ -125,6 +140,7 @@ class ProfileStore(private val context: Context) {
         val LastWorkoutId = stringPreferencesKey("last_workout_id")
         val LastSessionDay = longPreferencesKey("last_session_day")
         val LastSessionSets = intPreferencesKey("last_session_sets")
+        val Sessions = stringPreferencesKey("sessions")
         val HeightCm = intPreferencesKey("height_cm")
         val WeightKg = intPreferencesKey("weight_kg")
         val Age = intPreferencesKey("age")

@@ -50,6 +50,13 @@ class FormaViewModel(
             initialValue = null,
         )
 
+    val sessions: StateFlow<List<SessionLog>> = profileStore.sessions
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
     var interviewOpen by mutableStateOf(false)
         private set
 

@@ -1,0 +1,290 @@
+package app.forma.ui.diary
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import app.forma.domain.model.SessionLog
+import app.forma.domain.model.TrainingPlan
+import app.forma.domain.model.Workout
+import app.forma.ui.components.EditorialLabel
+import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FormaTextButton
+import app.forma.ui.components.FormaWordmark
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun DiaryScreen(
+    plan: TrainingPlan,
+    sessions: List<SessionLog>,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(onBack = onClose)
+    val colors = MaterialTheme.colorScheme
+    val workouts = remember(plan) { plan.workouts.associateBy { it.id } }
+    val ordered = remember(sessions) {
+        sessions.sortedWith(
+            compareByDescending<SessionLog> { it.epochDay }
+                .thenByDescending { it.loggedSets },
+        )
+    }
+    val totalSets = ordered.sumOf { it.loggedSets }
+    val daysKept = ordered.distinctBy { it.epochDay }.size
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FormaWordmark()
+            FormaTextButton(text = "Close", onClick = onClose)
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.height(16.dp))
+            EditorialLabel("Training log")
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = buildAnnotatedString {
+                    append("WORK\n")
+                    withStyle(SpanStyle(color = colors.primary)) {
+                        append("KEPT.")
+                    }
+                },
+                color = colors.onBackground,
+                style = MaterialTheme.typography.displayLarge,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Every finished session, written down here and nowhere else.",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            Spacer(Modifier.height(24.dp))
+            EditorialRule()
+            Spacer(Modifier.height(18.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                DiaryStat(
+                    value = ordered.size.toString(),
+                    label = "SESSIONS",
+                    modifier = Modifier.weight(1f),
+                )
+                DiaryStat(
+                    value = totalSets.toString(),
+                    label = "SETS",
+                    modifier = Modifier.weight(1f),
+                )
+                DiaryStat(
+                    value = daysKept.toString(),
+                    label = "DAYS KEPT",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+            EditorialRule()
+
+            if (ordered.isEmpty()) {
+                EmptyDiary()
+            } else {
+                var previousMonth = ""
+                ordered.forEach { session ->
+                    val date = LocalDate.ofEpochDay(session.epochDay)
+                    val month = date.format(MonthFormat).uppercase(Locale.ENGLISH)
+                    if (month != previousMonth) {
+                        Spacer(Modifier.height(24.dp))
+                        EditorialLabel(month)
+                        Spacer(Modifier.height(6.dp))
+                        previousMonth = month
+                    }
+                    DiaryRow(
+                        date = date,
+                        session = session,
+                        workout = workouts[session.workoutId],
+                    )
+                    EditorialRule(color = colors.outline.copy(alpha = 0.24f))
+                }
+                Spacer(Modifier.height(26.dp))
+                Text(
+                    text = "“The record is the reward.”",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
+private fun DiaryStat(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.headlineLarge,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+@Composable
+private fun DiaryRow(
+    date: LocalDate,
+    session: SessionLog,
+    workout: Workout?,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(modifier = Modifier.width(58.dp)) {
+            Text(
+                text = date.dayOfMonth.toString().padStart(2, '0'),
+                color = colors.onBackground,
+                style = MaterialTheme.typography.displaySmall,
+            )
+            Text(
+                text = date.dayOfWeek.name.take(3),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = workout?.title ?: "Session",
+                color = colors.onBackground,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val movements = workout?.movements?.joinToString(" · ") { it.label }.orEmpty()
+            if (movements.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = movements,
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = session.loggedSets.toString(),
+                color = colors.primary,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                text = "SETS",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyDiary() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 32.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "NOTHING LOGGED YET",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            text = "Your first session lands here the moment you finish it.",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Spacer(Modifier.height(24.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Start from the plan. One session is all it takes.",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+private val MonthFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)

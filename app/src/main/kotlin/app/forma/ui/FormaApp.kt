@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
+import app.forma.ui.diary.DiaryScreen
 import app.forma.ui.fuel.FuelScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
@@ -36,9 +37,11 @@ fun FormaApp(
     val state by viewModel.profileState.collectAsStateWithLifecycle()
     val lastSession by viewModel.lastSession.collectAsStateWithLifecycle()
     val bodyStats by viewModel.bodyStats.collectAsStateWithLifecycle()
+    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
     var fuelOpen by rememberSaveable { mutableStateOf(false) }
+    var logOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier.fillMaxSize()) {
         when (val current = state) {
@@ -89,6 +92,12 @@ fun FormaApp(
                             finishedSets = logged
                         },
                     )
+                } else if (logOpen) {
+                    DiaryScreen(
+                        plan = plan,
+                        sessions = sessions,
+                        onClose = { logOpen = false },
+                    )
                 } else if (fuelOpen) {
                     FuelScreen(
                         profile = current.profile,
@@ -106,6 +115,7 @@ fun FormaApp(
                         lastSession = lastSession,
                         targets = targets,
                         onOpenFuel = { fuelOpen = true },
+                        onOpenLog = { logOpen = true },
                         onEditProfile = viewModel::startInterview,
                         onStartWorkout = {
                             finishedSets = null

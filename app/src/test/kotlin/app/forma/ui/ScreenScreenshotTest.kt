@@ -18,6 +18,7 @@ import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
+import app.forma.ui.diary.DiaryScreen
 import app.forma.ui.fuel.FuelScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
@@ -175,7 +176,7 @@ class ScreenScreenshotTest {
         capture(
             "home-fuel",
             prepare = {
-                composeRule.onNodeWithText("KCAL / DAY").performScrollTo()
+                composeRule.onNodeWithText("THE WEEK").performScrollTo()
                 composeRule.waitForIdle()
             },
         ) {
@@ -220,6 +221,46 @@ class ScreenScreenshotTest {
                 onClose = {},
             )
         }
+    }
+
+    @Test
+    fun diary() {
+        capture("diary") {
+            DiaryScreen(
+                plan = plan,
+                sessions = sampleSessions(),
+                onClose = {},
+            )
+        }
+    }
+
+    @Test
+    fun diaryDark() {
+        capture("diary-dark", dark = true) {
+            DiaryScreen(
+                plan = plan,
+                sessions = sampleSessions(),
+                onClose = {},
+            )
+        }
+    }
+
+    @Test
+    fun diaryEmpty() {
+        capture("diary-empty") {
+            DiaryScreen(plan = plan, sessions = emptyList(), onClose = {})
+        }
+    }
+
+    private fun sampleSessions(): List<SessionLog> {
+        val today = LocalDate.now()
+        return listOf(
+            SessionLog(plan.workouts[0].id, today.toEpochDay(), 9),
+            SessionLog(plan.workouts[1 % plan.workouts.size].id, today.minusDays(2).toEpochDay(), 12),
+            SessionLog(plan.workouts[2 % plan.workouts.size].id, today.minusDays(4).toEpochDay(), 8),
+            SessionLog(plan.workouts[0].id, today.minusDays(9).toEpochDay(), 10),
+            SessionLog(plan.workouts[1 % plan.workouts.size].id, today.minusDays(12).toEpochDay(), 7),
+        )
     }
 
     @Test

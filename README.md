@@ -20,6 +20,9 @@ network permission in the release app.
   animation, the coaching cue, and three durable form notes.
 - **Session completion** — log the work, see the totals, and return to a plan
   that says "kept today" on the week strip.
+- **A training log** — every finished session with its date, sets, and workout,
+  grouped by month, plus lifetime session, set, and day counts. Stored on
+  device and capped so the app stays small.
 - **Fuel targets** — calorie and protein/carb/fat targets from height, weight,
   age, and training load. Numbers only: no food database, no logging, no
   cloud.
@@ -54,7 +57,7 @@ network permission in the release app.
 - AGP 9.5 · Gradle 9.6 · JDK 17 · compileSdk 37.2 · targetSdk 37 · minSdk 26
 - MVVM with unidirectional state; no navigation library — screens are driven by
   a small amount of saved UI state
-- Preferences DataStore for the profile, body stats, and last session
+- Preferences DataStore for the profile, body stats, and session history
 - Custom Compose Canvas motion rig
 - Roborazzi + Robolectric screenshot tests rendered on the JVM in CI, no device
   or emulator required

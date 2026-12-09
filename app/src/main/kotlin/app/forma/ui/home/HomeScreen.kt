@@ -66,6 +66,7 @@ fun HomeScreen(
     lastSession: SessionLog? = null,
     targets: MacroTargets? = null,
     onOpenFuel: () -> Unit = {},
+    onOpenLog: () -> Unit = {},
     onEditProfile: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -192,7 +193,14 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(20.dp))
-            FormaTextButton(text = "Edit my plan", onClick = onEditProfile)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FormaTextButton(text = "Training log", onClick = onOpenLog)
+                FormaTextButton(text = "Edit my plan", onClick = onEditProfile)
+            }
 
             Spacer(Modifier.height(20.dp))
             Text(
