@@ -250,11 +250,13 @@ private fun WorkoutCard(
     onStart: () -> Unit,
 ) {
     val firstPose = workout.exercises.firstOrNull()?.movement?.toFigurePose() ?: FigurePose.SQUAT
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val cardColor = if (dark) MaterialTheme.colorScheme.surfaceVariant else CardInk
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(CardInk)
+            .background(cardColor)
             .padding(20.dp),
     ) {
         Row(
@@ -388,3 +390,6 @@ private fun greeting(name: String): String {
     }
     return if (name.isBlank()) part else "$part, $name"
 }
+
+private fun Color.luminance(): Float =
+    0.2126f * red + 0.7152f * green + 0.0722f * blue

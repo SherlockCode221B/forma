@@ -244,10 +244,12 @@ private fun MovementPlate(
     index: Int,
     modifier: Modifier = Modifier,
 ) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val plate = if (dark) MaterialTheme.colorScheme.surfaceVariant else PlateInk
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(26.dp))
-            .background(PlateInk),
+            .background(plate),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val step = 28.dp.toPx()
@@ -332,3 +334,6 @@ private fun Stat(
         )
     }
 }
+
+private fun Color.luminance(): Float =
+    0.2126f * red + 0.7152f * green + 0.0722f * blue

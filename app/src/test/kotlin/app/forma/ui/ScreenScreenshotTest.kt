@@ -133,6 +133,13 @@ class ScreenScreenshotTest {
         }
     }
 
+    @Test
+    fun workoutDark() {
+        capture("workout-dark", dark = true) {
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {})
+        }
+    }
+
     private fun reachExperience() {
         choose("Build strength")
         continueStep()
