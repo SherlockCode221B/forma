@@ -16,6 +16,7 @@ import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.theme.FormaTheme
 import app.forma.ui.welcome.WelcomeScreen
+import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -129,14 +130,38 @@ class ScreenScreenshotTest {
     @Test
     fun workout() {
         capture("workout") {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+        }
+    }
+
+    @Test
+    fun workoutSetLogged() {
+        capture(
+            "workout-set-logged",
+            prepare = {
+                composeRule.onNodeWithText("SET 2").performClick()
+                composeRule.waitForIdle()
+            },
+        ) {
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
         }
     }
 
     @Test
     fun workoutDark() {
         capture("workout-dark", dark = true) {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+        }
+    }
+
+    @Test
+    fun sessionComplete() {
+        capture("session-complete") {
+            SessionCompleteScreen(
+                workout = plan.workouts.first(),
+                loggedSets = 9,
+                onDone = {},
+            )
         }
     }
 

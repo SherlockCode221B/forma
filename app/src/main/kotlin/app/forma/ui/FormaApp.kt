@@ -23,6 +23,7 @@ import app.forma.domain.plan.PlanGenerator
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.welcome.WelcomeScreen
+import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
 
 @Composable
@@ -32,6 +33,7 @@ fun FormaApp(
 ) {
     val state by viewModel.profileState.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
+    var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Box(modifier.fillMaxSize()) {
         when (val current = state) {
@@ -55,16 +57,29 @@ fun FormaApp(
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
                 }
-                if (workout != null) {
+                if (workout != null && finishedSets != null) {
+                    SessionCompleteScreen(
+                        workout = workout,
+                        loggedSets = finishedSets ?: 0,
+                        onDone = {
+                            finishedSets = null
+                            activeWorkoutId = null
+                        },
+                    )
+                } else if (workout != null) {
                     WorkoutScreen(
                         workout = workout,
                         onExit = { activeWorkoutId = null },
+                        onFinished = { logged -> finishedSets = logged },
                     )
                 } else {
                     HomeScreen(
                         profile = current.profile,
                         plan = plan,
-                        onStartWorkout = { activeWorkoutId = it.id },
+                        onStartWorkout = {
+                            finishedSets = null
+                            activeWorkoutId = it.id
+                        },
                     )
                 }
             }

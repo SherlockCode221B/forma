@@ -3,6 +3,8 @@ package app.forma.ui.workout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.Workout
@@ -52,11 +57,22 @@ private val PlateBone = Color(0xFFF4EFE2)
 fun WorkoutScreen(
     workout: Workout,
     onExit: () -> Unit,
+    onFinished: (loggedSets: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var index by rememberSaveable(workout.id) { mutableIntStateOf(0) }
+    var loggedSets by rememberSaveable(workout.id) {
+        mutableStateOf(IntArray(workout.exercises.size))
+    }
     val exercise = workout.exercises[index.coerceIn(workout.exercises.indices)]
+    val logged = loggedSets.getOrElse(index) { 0 }
     val isLast = index == workout.exercises.lastIndex
+
+    fun logSet(setIndex: Int) {
+        val updated = loggedSets.copyOf()
+        updated[index] = if (updated[index] == setIndex + 1) setIndex else setIndex + 1
+        loggedSets = updated
+    }
 
     BackHandler(onBack = onExit)
 
@@ -151,7 +167,32 @@ fun WorkoutScreen(
                 )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                repeat(exercise.sets) { setIndex ->
+                    SetChip(
+                        label = "SET ${setIndex + 1}",
+                        done = setIndex < logged,
+                        modifier = Modifier.weight(1f),
+                        onClick = { logSet(setIndex) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = if (logged == exercise.sets) {
+                    "All sets logged. Move on when you're ready."
+                } else {
+                    "Tap each set as you finish it."
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,13 +268,47 @@ fun WorkoutScreen(
             text = if (isLast) "Finish session" else "Next movement",
             onClick = {
                 if (isLast) {
-                    onExit()
+                    onFinished(loggedSets.sum())
                 } else {
                     index += 1
                 }
             },
         )
         Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun SetChip(
+    label: String,
+    done: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    val haptics = LocalHapticFeedback.current
+    Box(
+        modifier = modifier
+            .height(46.dp)
+            .clip(shape)
+            .background(if (done) colors.primary else Color.Transparent)
+            .border(
+                width = 1.dp,
+                color = if (done) colors.primary else colors.outline.copy(alpha = 0.45f),
+                shape = shape,
+            )
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (done) colors.onPrimary else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 
