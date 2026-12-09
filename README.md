@@ -65,6 +65,9 @@ run.
 - **Bricolage Grotesque** for display type and **Instrument Sans** for UI and
   body copy, both bundled as variable fonts under the SIL Open Font License.
 - A single custom theme in `ui/theme` defines colour, type, shape, and motion.
+- A joint-based figure rig draws eight side-view poses — squat, hinge, push-up,
+  lunge, plank, bridge, calf raise, and high knees — directly on a Compose
+  canvas.
 - Motion is disabled in screenshot tests through `LocalFormaMotionEnabled`, so
   infinite animations never block rendering.
 

@@ -52,8 +52,8 @@ fun Exercise.figurePose(): FigurePose = when (id) {
 }
 
 /**
- * A side-view body drawn from joints, not sprites. One figure, five movement
- * families, all vector and all offline.
+ * A side-view body drawn from joints, not sprites. One figure, eight poses,
+ * all vector and all offline.
  */
 @Composable
 fun MotionFigure(
@@ -65,6 +65,12 @@ fun MotionFigure(
     description: String = "Animated exercise demonstration",
     animate: Boolean = LocalFormaMotionEnabled.current,
 ) {
+    val stillPhase = when (pose) {
+        FigurePose.BRIDGE -> 0.75f
+        FigurePose.CALF_RAISE -> 0.9f
+        FigurePose.HIGH_KNEES -> 0.8f
+        else -> 0.34f
+    }
     val phase = if (animate) {
         val transition = rememberInfiniteTransition(label = "figure")
         val animatedPhase by transition.animateFloat(
@@ -81,7 +87,7 @@ fun MotionFigure(
         )
         animatedPhase
     } else {
-        0.34f
+        stillPhase
     }
 
     Canvas(
