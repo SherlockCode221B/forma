@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.MacroTargets
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.UserProfile
@@ -50,6 +51,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
+import java.text.NumberFormat
 import java.util.Locale
 
 private val CardInk = Color(0xFF141411)
@@ -61,6 +63,8 @@ fun HomeScreen(
     plan: TrainingPlan,
     onStartWorkout: (Workout) -> Unit,
     lastSession: SessionLog? = null,
+    targets: MacroTargets? = null,
+    onOpenFuel: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -152,6 +156,15 @@ fun HomeScreen(
             )
 
             Spacer(Modifier.height(30.dp))
+            EditorialLabel("Fuel", accent = Signal)
+            Spacer(Modifier.height(10.dp))
+            if (targets != null) {
+                FuelTargets(targets = targets, onClick = onOpenFuel)
+            } else {
+                FuelSetup(onClick = onOpenFuel)
+            }
+
+            Spacer(Modifier.height(30.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -184,6 +197,111 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(32.dp))
         }
+    }
+}
+
+@Composable
+private fun FuelTargets(
+    targets: MacroTargets,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val calories = remember(targets.calories) {
+        NumberFormat.getIntegerInstance(Locale.US).format(targets.calories)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.55f))
+            .clickable(onClick = onClick)
+            .padding(18.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = calories,
+                    color = colors.onBackground,
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+                Text(
+                    text = "KCAL / DAY",
+                    modifier = Modifier.padding(start = 7.dp, bottom = 4.dp),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            Text(
+                text = "EDIT",
+                color = colors.primary,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            MacroFigure(letter = "P", grams = targets.proteinG)
+            MacroFigure(letter = "C", grams = targets.carbsG)
+            MacroFigure(letter = "F", grams = targets.fatG)
+        }
+    }
+}
+
+@Composable
+private fun MacroFigure(
+    letter: String,
+    grams: Int,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = letter,
+            color = colors.primary,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Spacer(Modifier.size(5.dp))
+        Text(
+            text = "$grams g",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+}
+
+@Composable
+private fun FuelSetup(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "Find your daily targets",
+                color = colors.onBackground,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "Calories and macros from your body stats",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        Text(
+            text = "SET UP",
+            color = colors.primary,
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 

@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
+import app.forma.ui.fuel.FuelScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.welcome.WelcomeScreen
@@ -33,8 +35,10 @@ fun FormaApp(
 ) {
     val state by viewModel.profileState.collectAsStateWithLifecycle()
     val lastSession by viewModel.lastSession.collectAsStateWithLifecycle()
+    val bodyStats by viewModel.bodyStats.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
+    var fuelOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier.fillMaxSize()) {
         when (val current = state) {
@@ -54,6 +58,9 @@ fun FormaApp(
             is ProfileState.Ready -> {
                 val plan = remember(current.profile) {
                     PlanGenerator().generate(current.profile)
+                }
+                val targets = remember(current.profile, bodyStats) {
+                    bodyStats?.let { NutritionCalculator.targets(current.profile, it) }
                 }
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
@@ -76,11 +83,23 @@ fun FormaApp(
                             finishedSets = logged
                         },
                     )
+                } else if (fuelOpen) {
+                    FuelScreen(
+                        profile = current.profile,
+                        saved = bodyStats,
+                        onSave = { stats ->
+                            viewModel.saveBodyStats(stats)
+                            fuelOpen = false
+                        },
+                        onClose = { fuelOpen = false },
+                    )
                 } else {
                     HomeScreen(
                         profile = current.profile,
                         plan = plan,
                         lastSession = lastSession,
+                        targets = targets,
+                        onOpenFuel = { fuelOpen = true },
                         onStartWorkout = {
                             finishedSets = null
                             activeWorkoutId = it.id

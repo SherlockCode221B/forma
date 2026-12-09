@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forma.data.ProfileStore
+import app.forma.domain.model.BodyStats
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.time.LocalDate
@@ -42,6 +43,13 @@ class FormaViewModel(
             initialValue = null,
         )
 
+    val bodyStats: StateFlow<BodyStats?> = profileStore.bodyStats
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     var interviewOpen by mutableStateOf(false)
         private set
 
@@ -67,6 +75,12 @@ class FormaViewModel(
                 epochDay = LocalDate.now().toEpochDay(),
                 loggedSets = loggedSets,
             )
+        }
+    }
+
+    fun saveBodyStats(stats: BodyStats) {
+        viewModelScope.launch {
+            profileStore.saveBodyStats(stats)
         }
     }
 }

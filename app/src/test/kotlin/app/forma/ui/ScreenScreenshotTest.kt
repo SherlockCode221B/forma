@@ -8,12 +8,16 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forma.domain.model.BiologicalSex
+import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
 import app.forma.domain.model.Movement
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
+import app.forma.ui.fuel.FuelScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.theme.FormaTheme
@@ -148,6 +152,58 @@ class ScreenScreenshotTest {
                     epochDay = today.toEpochDay(),
                     loggedSets = 9,
                 ),
+            )
+        }
+    }
+
+    @Test
+    fun homeFuel() {
+        val stats = BodyStats(
+            heightCm = 172,
+            weightKg = 68,
+            age = 31,
+            sex = BiologicalSex.FEMALE,
+        )
+        capture("home-fuel") {
+            HomeScreen(
+                profile = profile,
+                plan = plan,
+                onStartWorkout = {},
+                targets = NutritionCalculator.targets(profile, stats),
+            )
+        }
+    }
+
+    @Test
+    fun fuel() {
+        capture("fuel") {
+            FuelScreen(
+                profile = profile,
+                saved = BodyStats(
+                    heightCm = 172,
+                    weightKg = 68,
+                    age = 31,
+                    sex = BiologicalSex.FEMALE,
+                ),
+                onSave = {},
+                onClose = {},
+            )
+        }
+    }
+
+    @Test
+    fun fuelDark() {
+        capture("fuel-dark", dark = true) {
+            FuelScreen(
+                profile = profile,
+                saved = BodyStats(
+                    heightCm = 180,
+                    weightKg = 80,
+                    age = 30,
+                    sex = BiologicalSex.MALE,
+                ),
+                onSave = {},
+                onClose = {},
             )
         }
     }

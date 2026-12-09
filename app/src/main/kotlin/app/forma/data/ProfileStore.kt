@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.forma.domain.model.BiologicalSex
+import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
 import app.forma.domain.model.SessionLog
@@ -59,6 +61,23 @@ class ProfileStore(private val context: Context) {
         }
     }
 
+    val bodyStats: Flow<BodyStats?> = preferences.map { values ->
+        val sex = values[Keys.Sex]
+        val height = values[Keys.HeightCm]
+        val weight = values[Keys.WeightKg]
+        val age = values[Keys.Age]
+        if (sex == null || height == null || weight == null || age == null) {
+            null
+        } else {
+            BodyStats(
+                heightCm = height,
+                weightKg = weight,
+                age = age,
+                sex = sex.toEnum(BiologicalSex.FEMALE),
+            )
+        }
+    }
+
     suspend fun save(profile: UserProfile) {
         context.profileDataStore.edit { preferences ->
             preferences[Keys.Onboarded] = true
@@ -68,6 +87,15 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.DaysPerWeek] = profile.daysPerWeek
             preferences[Keys.MinutesPerSession] = profile.minutesPerSession
             preferences[Keys.CreatedAt] = profile.createdAtEpochDay
+        }
+    }
+
+    suspend fun saveBodyStats(stats: BodyStats) {
+        context.profileDataStore.edit { preferences ->
+            preferences[Keys.HeightCm] = stats.heightCm
+            preferences[Keys.WeightKg] = stats.weightKg
+            preferences[Keys.Age] = stats.age
+            preferences[Keys.Sex] = stats.sex.name
         }
     }
 
@@ -97,5 +125,9 @@ class ProfileStore(private val context: Context) {
         val LastWorkoutId = stringPreferencesKey("last_workout_id")
         val LastSessionDay = longPreferencesKey("last_session_day")
         val LastSessionSets = intPreferencesKey("last_session_sets")
+        val HeightCm = intPreferencesKey("height_cm")
+        val WeightKg = intPreferencesKey("weight_kg")
+        val Age = intPreferencesKey("age")
+        val Sex = stringPreferencesKey("sex")
     }
 }
