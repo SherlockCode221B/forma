@@ -32,6 +32,7 @@ class PlanGenerator {
                     weekIndex = weekIndex,
                 ),
                 estimatedMinutes = profile.minutesPerSession,
+                warmUp = warmUpFor(seeds, profile.experience),
             )
         }
 
@@ -57,6 +58,41 @@ class PlanGenerator {
                 exercise
             }
         }
+    }
+
+    /**
+     * Two or three mobility seeds chosen from the day's patterns. They open the
+     * session in the player but are never counted as working sets.
+     */
+    private fun warmUpFor(
+        seeds: List<ExerciseSeed>,
+        experience: Experience,
+    ): List<Exercise> {
+        val movements = seeds.map { it.movement }.toSet()
+        val picks = buildList {
+            add(ExerciseCatalog.catCow)
+            add(ExerciseCatalog.worldsGreatestStretch)
+            when {
+                movements.any { it == Movement.SQUAT || it == Movement.LUNGE } ->
+                    add(ExerciseCatalog.deepSquatHold)
+                Movement.PUSH in movements -> add(ExerciseCatalog.shoulderOpener)
+            }
+        }
+        return picks
+            .distinctBy { it.id }
+            .take(3)
+            .map { seed ->
+                seed.toExercise(experience).copy(
+                    sets = 1,
+                    reps = warmUpReps(seed),
+                )
+            }
+    }
+
+    private fun warmUpReps(seed: ExerciseSeed): String = when (seed.id) {
+        ExerciseCatalog.catCow.id -> "8 slow breaths"
+        ExerciseCatalog.deepSquatHold.id -> "45 sec"
+        else -> "30 sec / side"
     }
 
     private fun templatesFor(goal: Goal): List<List<ExerciseSeed>> = when (goal) {

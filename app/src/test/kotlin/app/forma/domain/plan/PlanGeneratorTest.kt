@@ -2,6 +2,7 @@ package app.forma.domain.plan
 
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.Movement
 import app.forma.domain.model.UserProfile
 import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
@@ -122,5 +123,30 @@ class PlanGeneratorTest {
             weekIndex = 4,
         )
         assertTrue(plan.workouts.flatMap { it.exercises }.all { it.sets <= 5 })
+    }
+
+    @Test
+    fun `every workout opens with a warm up`() {
+        val plan = generator.generate(profile(days = 6))
+
+        plan.workouts.forEach { workout ->
+            assertTrue(workout.warmUp.isNotEmpty())
+            assertTrue(workout.warmUp.size <= 3)
+            assertTrue(workout.warmUp.all { it.sets == 1 })
+            assertTrue(workout.warmUp.all { it.movement == Movement.MOBILITY })
+            assertEquals(
+                workout.warmUp.size,
+                workout.warmUp.distinctBy { it.id }.size,
+            )
+        }
+    }
+
+    @Test
+    fun `lower body days open the hips`() {
+        val plan = generator.generate(profile(days = 6))
+        val lower = plan.workouts.first { workout ->
+            workout.movements.any { it == Movement.SQUAT || it == Movement.LUNGE }
+        }
+        assertTrue(lower.warmUp.any { it.id == ExerciseCatalog.deepSquatHold.id })
     }
 }

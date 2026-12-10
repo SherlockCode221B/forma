@@ -394,7 +394,17 @@ class ScreenScreenshotTest {
 
     @Test
     fun workout() {
-        capture("workout") {
+        capture(
+            name = "workout",
+            prepare = { startWarmUp() },
+        ) {
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+        }
+    }
+
+    @Test
+    fun workoutWarmUp() {
+        capture("workout-warm-up") {
             WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
         }
     }
@@ -404,6 +414,7 @@ class ScreenScreenshotTest {
         capture(
             "workout-set-logged",
             prepare = {
+                startWarmUp()
                 composeRule.onNodeWithText("SET 2").performClick()
                 composeRule.waitForIdle()
             },
@@ -417,6 +428,7 @@ class ScreenScreenshotTest {
         capture(
             "workout-rest",
             prepare = {
+                startWarmUp()
                 composeRule.onNodeWithText("SET 1").performClick()
                 composeRule.waitForIdle()
                 composeRule.onNodeWithText("Skip").performScrollTo()
@@ -429,7 +441,11 @@ class ScreenScreenshotTest {
 
     @Test
     fun workoutDark() {
-        capture("workout-dark", dark = true) {
+        capture(
+            name = "workout-dark",
+            dark = true,
+            prepare = { startWarmUp() },
+        ) {
             WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
         }
     }
@@ -525,6 +541,11 @@ class ScreenScreenshotTest {
         reachMinutes()
         choose("25")
         continueStep()
+    }
+
+    private fun startWarmUp() {
+        composeRule.onNodeWithText("Start set one").performClick()
+        composeRule.waitForIdle()
     }
 
     private fun choose(text: String) {

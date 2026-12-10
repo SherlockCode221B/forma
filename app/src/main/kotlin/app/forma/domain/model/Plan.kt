@@ -29,6 +29,7 @@ data class Workout(
     val movements: List<Movement>,
     val exercises: List<Exercise>,
     val estimatedMinutes: Int,
+    val warmUp: List<Exercise> = emptyList(),
 )
 
 data class TrainingPlan(

@@ -36,6 +36,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.Exercise
 import app.forma.domain.model.Movement
 import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
@@ -66,6 +67,10 @@ fun WorkoutScreen(
     var restTotal by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var restRemaining by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var restKey by rememberSaveable(workout.id) { mutableIntStateOf(0) }
+    var warmUpOpen by rememberSaveable(workout.id) {
+        mutableStateOf(workout.warmUp.isNotEmpty())
+    }
+    var warmUpGuide by rememberSaveable(workout.id) { mutableStateOf<Int?>(null) }
     val exercise = workout.exercises[index.coerceIn(workout.exercises.indices)]
     val logged = loggedSets.getOrElse(index) { 0 }
     val isLast = index == workout.exercises.lastIndex
@@ -108,7 +113,7 @@ fun WorkoutScreen(
         }
     }
 
-    BackHandler(enabled = guideIndex == null, onBack = onExit)
+    BackHandler(enabled = guideIndex == null && warmUpGuide == null, onBack = onExit)
 
     val guide = guideIndex?.let { workout.exercises.getOrNull(it) }
     if (guide != null) {
@@ -117,6 +122,28 @@ fun WorkoutScreen(
             index = guideIndex ?: 0,
             total = workout.exercises.size,
             onBack = { guideIndex = null },
+        )
+        return
+    }
+
+    val warmUpExercise = warmUpGuide?.let { workout.warmUp.getOrNull(it) }
+    if (warmUpExercise != null) {
+        ExerciseDetailScreen(
+            exercise = warmUpExercise,
+            index = warmUpGuide ?: 0,
+            total = workout.warmUp.size,
+            onBack = { warmUpGuide = null },
+        )
+        return
+    }
+
+    if (warmUpOpen && workout.warmUp.isNotEmpty()) {
+        WarmUpScreen(
+            workout = workout,
+            onExit = onExit,
+            onOpenGuide = { warmUpGuide = it },
+            onStart = { warmUpOpen = false },
+            onSkip = { warmUpOpen = false },
         )
         return
     }
@@ -351,6 +378,128 @@ fun WorkoutScreen(
             },
         )
         Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun WarmUpScreen(
+    workout: Workout,
+    onExit: () -> Unit,
+    onOpenGuide: (Int) -> Unit,
+    onStart: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .formaContentWidth()
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FormaWordmark()
+            Text(
+                text = workout.day.name.take(3),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FormaTextButton(text = "Exit", onClick = onExit)
+            EditorialLabel("Warm up")
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "MEET YOUR\nBODY FIRST.",
+                color = colors.onBackground,
+                style = MaterialTheme.typography.displayMedium,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Three slow minutes, then the work. Tap any movement for its form notes.",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(22.dp))
+            workout.warmUp.forEachIndexed { index, exercise ->
+                WarmUpRow(
+                    index = index,
+                    exercise = exercise,
+                    onClick = { onOpenGuide(index) },
+                )
+                EditorialRule(color = colors.outline.copy(alpha = 0.24f))
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+
+        FormaPrimaryButton(text = "Start set one", onClick = onStart)
+        Spacer(Modifier.height(4.dp))
+        FormaTextButton(
+            text = "Skip warm-up",
+            onClick = onSkip,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun WarmUpRow(
+    index: Int,
+    exercise: Exercise,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = (index + 1).toString().padStart(2, '0'),
+            color = colors.primary,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Spacer(Modifier.size(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = exercise.name,
+                color = colors.onBackground,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = exercise.reps,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Text(
+            text = "›",
+            color = colors.primary,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
