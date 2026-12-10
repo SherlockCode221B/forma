@@ -33,8 +33,8 @@ themes, all rendered on the JVM without a device.
   tappable set logging, and a rest countdown between sets that can be skipped.
 - **A form guide** — tap the drawing or any exercise in the list for a larger
   animation, the coaching cue, and three durable form notes.
-- **Session completion** — log the work, see the totals, and return to a plan
-  that says "kept today" on the week strip.
+- **Session completion** — log the work, see the totals, cool down with three
+  mobility moves, and return to a plan that says "kept today" on the week strip.
 - **A training log** — every finished session with its date, sets, and workout,
   grouped by month, a month-at-a-glance grid of kept days, plus lifetime
   session, set, and day counts. Stored on device and capped so the app stays
