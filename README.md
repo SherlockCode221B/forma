@@ -18,8 +18,8 @@ network permission in the release app.
   <img src="docs/screenshots/diary.jpg" width="240" alt="Training log grouped by month with an export action" />
 </p>
 
-Captured by the screenshot suite in CI. Dark themes are included in the same
-run.
+Captured by the screenshot suite in CI — phone and tablet widths, light and dark
+themes, all rendered on the JVM without a device.
 
 ## What works today
 
@@ -36,8 +36,9 @@ run.
 - **Session completion** — log the work, see the totals, and return to a plan
   that says "kept today" on the week strip.
 - **A training log** — every finished session with its date, sets, and workout,
-  grouped by month, plus lifetime session, set, and day counts. Stored on
-  device and capped so the app stays small.
+  grouped by month, a month-at-a-glance grid of kept days, plus lifetime
+  session, set, and day counts. Stored on device and capped so the app stays
+  small.
 - **A take-it-with-you export** — write the profile, body stats, and full
   session history to a readable JSON file through the system picker. No storage
   permission, no account, and no cloud.

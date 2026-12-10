@@ -25,11 +25,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.forma.domain.history.MonthGrid
+import app.forma.domain.history.MonthGrids
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.Workout
@@ -40,6 +44,7 @@ import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.label
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -59,6 +64,7 @@ fun DiaryScreen(
     }
     val totalSets = ordered.sumOf { it.loggedSets }
     val daysKept = ordered.distinctBy { it.epochDay }.size
+    val keptEpochDays = remember(ordered) { ordered.map { it.epochDay }.toSet() }
 
     Column(
         modifier = modifier
@@ -143,7 +149,11 @@ fun DiaryScreen(
                     val month = date.format(MonthFormat).uppercase(Locale.ENGLISH)
                     if (month != previousMonth) {
                         Spacer(Modifier.height(24.dp))
-                        EditorialLabel(month)
+                        MonthHeader(
+                            title = month,
+                            grid = MonthGrids.build(YearMonth.from(date), keptEpochDays),
+                            showWeekdays = previousMonth.isEmpty(),
+                        )
                         Spacer(Modifier.height(6.dp))
                         previousMonth = month
                     }
@@ -294,6 +304,78 @@ private fun EmptyDiary() {
         }
     }
 }
+
+@Composable
+private fun MonthHeader(
+    title: String,
+    grid: MonthGrid,
+    showWeekdays: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column {
+            EditorialLabel(title)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "${grid.keptCount} KEPT",
+                color = if (grid.keptCount > 0) colors.primary else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        MonthMarks(grid = grid, showWeekdays = showWeekdays)
+    }
+}
+
+@Composable
+private fun MonthMarks(
+    grid: MonthGrid,
+    showWeekdays: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (showWeekdays) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                WeekdayInitials.forEach { initial ->
+                    Box(
+                        modifier = Modifier.size(12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = initial,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+        grid.weeks.forEach { week ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                week.forEach { kept ->
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                when (kept) {
+                                    true -> colors.primary
+                                    false -> colors.onBackground.copy(alpha = 0.10f)
+                                    null -> Color.Transparent
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val WeekdayInitials = listOf("M", "T", "W", "T", "F", "S", "S")
 
 private val MonthFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
