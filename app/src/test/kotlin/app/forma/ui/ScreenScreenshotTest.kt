@@ -3,6 +3,7 @@ package app.forma.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -353,6 +354,24 @@ class ScreenScreenshotTest {
     @Config(qualifiers = "w1024dp-h1366dp-mdpi")
     fun diaryTablet() {
         capture("diary-tablet") {
+            DiaryScreen(
+                plan = plan,
+                sessions = sampleSessions(),
+                onExport = {},
+                onClose = {},
+            )
+        }
+    }
+
+    @Test
+    fun diaryExpanded() {
+        capture(
+            name = "diary-expanded",
+            prepare = {
+                composeRule.onAllNodesWithTag("diary-entry")[0].performClick()
+                composeRule.waitForIdle()
+            },
+        ) {
             DiaryScreen(
                 plan = plan,
                 sessions = sampleSessions(),

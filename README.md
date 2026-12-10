@@ -39,8 +39,8 @@ themes, all rendered on the JVM without a device.
   mobility moves, and return to a plan that says "kept today" on the week strip.
 - **A training log** — every finished session with its date, sets, and workout,
   grouped by month, a month-at-a-glance grid of kept days, plus lifetime
-  session, set, and day counts. Stored on device and capped so the app stays
-  small.
+  session, set, and day counts. Tap a session to see the movements and
+  prescriptions you logged. Stored on device and capped so the app stays small.
 - **A take-it-with-you export** — write the profile, body stats, and full
   session history to a readable JSON file through the system picker. No storage
   permission, no account, and no cloud.

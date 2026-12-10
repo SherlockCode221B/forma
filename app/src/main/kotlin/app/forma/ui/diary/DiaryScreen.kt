@@ -2,6 +2,7 @@ package app.forma.ui.diary
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +71,7 @@ fun DiaryScreen(
     val totalSets = ordered.sumOf { it.loggedSets }
     val daysKept = ordered.distinctBy { it.epochDay }.size
     val keptEpochDays = remember(ordered) { ordered.map { it.epochDay }.toSet() }
+    var expandedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Column(
         modifier = modifier
@@ -144,7 +151,7 @@ fun DiaryScreen(
                 EmptyDiary()
             } else {
                 var previousMonth = ""
-                ordered.forEach { session ->
+                ordered.forEachIndexed { index, session ->
                     val date = LocalDate.ofEpochDay(session.epochDay)
                     val month = date.format(MonthFormat).uppercase(Locale.ENGLISH)
                     if (month != previousMonth) {
@@ -161,7 +168,17 @@ fun DiaryScreen(
                         date = date,
                         session = session,
                         workout = workouts[session.workoutId],
+                        expanded = expandedIndex == index,
+                        onToggle = {
+                            expandedIndex = if (expandedIndex == index) null else index
+                        },
                     )
+                    if (expandedIndex == index) {
+                        SessionBreakdown(
+                            workout = workouts[session.workoutId],
+                            loggedSets = session.loggedSets,
+                        )
+                    }
                     EditorialRule(color = colors.outline.copy(alpha = 0.24f))
                 }
                 Spacer(Modifier.height(26.dp))
@@ -202,11 +219,15 @@ private fun DiaryRow(
     date: LocalDate,
     session: SessionLog,
     workout: Workout?,
+    expanded: Boolean,
+    onToggle: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("diary-entry")
+            .clickable(onClick = onToggle)
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -255,6 +276,70 @@ private fun DiaryRow(
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (expanded) "−" else "+",
+                color = colors.primary,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SessionBreakdown(
+    workout: Workout?,
+    loggedSets: Int,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 72.dp, end = 4.dp, bottom = 14.dp),
+    ) {
+        Text(
+            text = "$loggedSets SETS LOGGED",
+            color = colors.primary,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        if (workout == null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "This session is no longer part of your current plan.",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            return@Column
+        }
+        Spacer(Modifier.height(4.dp))
+        workout.exercises.forEachIndexed { index, exercise ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = (index + 1).toString().padStart(2, '0'),
+                    color = colors.primary,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = exercise.name,
+                    modifier = Modifier.weight(1f),
+                    color = colors.onBackground,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${exercise.sets} × ${exercise.reps}",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
     }
 }
