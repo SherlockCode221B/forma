@@ -58,4 +58,31 @@ class PlanProgressTest {
     fun futureStartIsNotComplete() {
         assertFalse(PlanProgress.isComplete(startEpoch, start.minusDays(1)))
     }
+
+    @Test
+    fun editingAFinishedPlanStartsToday() {
+        val today = start.plusDays(28)
+        assertEquals(
+            today.toEpochDay(),
+            PlanProgress.startForEditedPlan(startEpoch, startEpoch, today),
+        )
+    }
+
+    @Test
+    fun editingMidBlockKeepsTheOriginalStart() {
+        val today = start.plusDays(10)
+        assertEquals(
+            startEpoch,
+            PlanProgress.startForEditedPlan(startEpoch, startEpoch, today),
+        )
+    }
+
+    @Test
+    fun firstInterviewKeepsTheSubmittedStart() {
+        val today = start
+        assertEquals(
+            today.toEpochDay(),
+            PlanProgress.startForEditedPlan(0L, today.toEpochDay(), today),
+        )
+    }
 }

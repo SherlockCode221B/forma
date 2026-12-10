@@ -10,6 +10,7 @@ import app.forma.domain.export.BackupImport
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.plan.PlanProgress
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -72,7 +73,15 @@ class FormaViewModel(
     fun completeInterview(profile: UserProfile) {
         interviewOpen = false
         viewModelScope.launch {
-            profileStore.save(profile)
+            val today = LocalDate.now()
+            val previousStart =
+                (profileState.value as? ProfileState.Ready)?.profile?.createdAtEpochDay ?: 0L
+            val start = PlanProgress.startForEditedPlan(
+                previousStart = previousStart,
+                submittedStart = profile.createdAtEpochDay,
+                today = today,
+            )
+            profileStore.save(profile.copy(createdAtEpochDay = start))
         }
     }
 
