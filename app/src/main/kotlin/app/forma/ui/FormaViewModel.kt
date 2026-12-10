@@ -92,6 +92,13 @@ class FormaViewModel(
         }
     }
 
+    /** Starts another four-week block from today, keeping history and body stats. */
+    fun renewPlan(profile: UserProfile) {
+        viewModelScope.launch {
+            profileStore.save(profile.copy(createdAtEpochDay = LocalDate.now().toEpochDay()))
+        }
+    }
+
     fun eraseEverything() {
         viewModelScope.launch {
             profileStore.clear()

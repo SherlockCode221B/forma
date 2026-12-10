@@ -223,6 +223,21 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun homePlanComplete() {
+        val finishedProfile = profile.copy(
+            createdAtEpochDay = LocalDate.now().minusDays(29).toEpochDay(),
+        )
+        capture("home-plan-complete") {
+            HomeScreen(
+                profile = finishedProfile,
+                plan = PlanGenerator().generate(finishedProfile, weekIndex = 4),
+                onStartWorkout = {},
+                onRenewPlan = {},
+            )
+        }
+    }
+
+    @Test
     fun homeFuel() {
         val stats = BodyStats(
             heightCm = 172,

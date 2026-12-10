@@ -18,4 +18,12 @@ object PlanProgress {
         val days = ChronoUnit.DAYS.between(start, today)
         return ((days / 7) + 1).toInt().coerceIn(1, Weeks)
     }
+
+    /** True once every week of the initial block has been available. */
+    fun isComplete(createdAtEpochDay: Long, today: LocalDate): Boolean {
+        if (createdAtEpochDay <= 0L) return false
+        val start = LocalDate.ofEpochDay(createdAtEpochDay)
+        if (today.isBefore(start)) return false
+        return ChronoUnit.DAYS.between(start, today) >= Weeks * 7L
+    }
 }

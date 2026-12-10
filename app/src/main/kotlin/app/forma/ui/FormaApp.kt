@@ -198,6 +198,7 @@ fun FormaApp(
                         lastSession = lastSession,
                         targets = targets,
                         streak = streak,
+                        onRenewPlan = { viewModel.renewPlan(current.profile) },
                         onOpenFuel = { fuelOpen = true },
                         onOpenLog = { logOpen = true },
                         onEditProfile = viewModel::startInterview,

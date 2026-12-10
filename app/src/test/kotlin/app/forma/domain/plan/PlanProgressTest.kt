@@ -2,6 +2,8 @@ package app.forma.domain.plan
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlanProgressTest {
@@ -38,5 +40,22 @@ class PlanProgressTest {
     @Test
     fun datesBeforeTheStartStayOnWeekOne() {
         assertEquals(1, PlanProgress.weekIndex(startEpoch, start.minusDays(3)))
+    }
+
+    @Test
+    fun completesAfterFourFullWeeks() {
+        assertFalse(PlanProgress.isComplete(startEpoch, start.plusDays(27)))
+        assertTrue(PlanProgress.isComplete(startEpoch, start.plusDays(28)))
+        assertTrue(PlanProgress.isComplete(startEpoch, start.plusDays(90)))
+    }
+
+    @Test
+    fun missingStartIsNeverComplete() {
+        assertFalse(PlanProgress.isComplete(0L, start.plusDays(90)))
+    }
+
+    @Test
+    fun futureStartIsNotComplete() {
+        assertFalse(PlanProgress.isComplete(startEpoch, start.minusDays(1)))
     }
 }

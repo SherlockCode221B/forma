@@ -68,6 +68,7 @@ fun HomeScreen(
     lastSession: SessionLog? = null,
     targets: MacroTargets? = null,
     streak: Int = 0,
+    onRenewPlan: () -> Unit = {},
     onOpenFuel: () -> Unit = {},
     onOpenLog: () -> Unit = {},
     onEditProfile: () -> Unit = {},
@@ -77,6 +78,7 @@ fun HomeScreen(
     val colors = MaterialTheme.colorScheme
     val today = remember { LocalDate.now() }
     val weekIndex = PlanProgress.weekIndex(profile.createdAtEpochDay, today)
+    val planComplete = PlanProgress.isComplete(profile.createdAtEpochDay, today)
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val currentWorkout = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
     val nextWorkout = currentWorkout
@@ -148,7 +150,11 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "WEEK $weekIndex / ${PlanProgress.Weeks}",
+                    text = if (planComplete) {
+                        "PLAN COMPLETE"
+                    } else {
+                        "WEEK $weekIndex / ${PlanProgress.Weeks}"
+                    },
                     color = colors.primary,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -177,6 +183,11 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+            }
+
+            if (planComplete) {
+                Spacer(Modifier.height(18.dp))
+                NextBlockCard(onRenew = onRenewPlan)
             }
 
             Spacer(Modifier.height(28.dp))
@@ -356,6 +367,43 @@ private fun FuelSetup(onClick: () -> Unit) {
             text = "SET UP",
             color = colors.primary,
             style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+@Composable
+private fun NextBlockCard(onRenew: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.primary)
+            .padding(20.dp),
+    ) {
+        Text(
+            text = "FOUR WEEKS KEPT.",
+            color = colors.onPrimary.copy(alpha = 0.72f),
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Build the next block.",
+            color = colors.onPrimary,
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Week one starts lighter on purpose. Your log and fuel targets stay.",
+            color = colors.onPrimary.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(12.dp))
+        FormaTextButton(
+            text = "Start a new block",
+            onClick = onRenew,
+            color = colors.onPrimary,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
