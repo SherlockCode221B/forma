@@ -301,6 +301,7 @@ class ScreenScreenshotTest {
             DiaryScreen(
                 plan = plan,
                 sessions = sampleSessions(),
+                onExport = {},
                 onClose = {},
             )
         }
@@ -312,6 +313,7 @@ class ScreenScreenshotTest {
             DiaryScreen(
                 plan = plan,
                 sessions = sampleSessions(),
+                onExport = {},
                 onClose = {},
             )
         }
@@ -320,7 +322,7 @@ class ScreenScreenshotTest {
     @Test
     fun diaryEmpty() {
         capture("diary-empty") {
-            DiaryScreen(plan = plan, sessions = emptyList(), onClose = {})
+            DiaryScreen(plan = plan, sessions = emptyList(), onExport = {}, onClose = {})
         }
     }
 

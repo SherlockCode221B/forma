@@ -1,5 +1,8 @@
 package app.forma.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forma.domain.export.ProfileExport
 import app.forma.domain.history.StreakCalculator
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
@@ -47,6 +52,23 @@ fun FormaApp(
     var fuelOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    var pendingExport by rememberSaveable { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            val written = runCatching {
+                val stream = context.contentResolver.openOutputStream(uri)
+                    ?: error("No output stream")
+                stream.use { output ->
+                    output.write(pendingExport.toByteArray(Charsets.UTF_8))
+                }
+            }.isSuccess
+            val message = if (written) "Backup written" else "Could not write backup"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Box(modifier.fillMaxSize()) {
         when (val current = state) {
@@ -107,6 +129,14 @@ fun FormaApp(
                     DiaryScreen(
                         plan = plan,
                         sessions = sessions,
+                        onExport = {
+                            pendingExport = ProfileExport.encode(
+                                profile = current.profile,
+                                body = bodyStats,
+                                sessions = sessions,
+                            )
+                            exportLauncher.launch("forma-${LocalDate.now()}.json")
+                        },
                         onClose = { logOpen = false },
                     )
                 } else if (eraseOpen) {

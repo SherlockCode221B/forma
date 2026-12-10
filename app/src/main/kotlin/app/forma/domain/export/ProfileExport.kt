@@ -1,0 +1,90 @@
+package app.forma.domain.export
+
+import app.forma.domain.model.BodyStats
+import app.forma.domain.model.SessionLog
+import app.forma.domain.model.UserProfile
+import java.time.LocalDate
+
+/**
+ * A readable, portable copy of everything Forma stores. The app writes it
+ * through the system document picker, so no storage permission and no network
+ * are involved.
+ */
+object ProfileExport {
+
+    const val Format: Int = 1
+
+    fun encode(
+        profile: UserProfile,
+        body: BodyStats?,
+        sessions: List<SessionLog>,
+        today: LocalDate = LocalDate.now(),
+    ): String {
+        val ordered = sessions.sortedByDescending { it.epochDay }
+        return buildString {
+            append("{\n")
+            append("  \"app\": \"Forma\",\n")
+            append("  \"format\": $Format,\n")
+            append("  \"exportedOn\": \"$today\",\n")
+            append("  \"profile\": {\n")
+            append("    \"name\": ${quote(profile.name)},\n")
+            append("    \"goal\": ${quote(profile.goal.name)},\n")
+            append("    \"experience\": ${quote(profile.experience.name)},\n")
+            append("    \"daysPerWeek\": ${profile.daysPerWeek},\n")
+            append("    \"minutesPerSession\": ${profile.minutesPerSession}")
+            if (profile.createdAtEpochDay > 0L) {
+                val started = LocalDate.ofEpochDay(profile.createdAtEpochDay)
+                append(",\n    \"startedOn\": \"$started\"")
+            }
+            append("\n  },\n")
+            append("  \"body\": ")
+            if (body == null) {
+                append("null")
+            } else {
+                append("{\n")
+                append("    \"heightCm\": ${body.heightCm},\n")
+                append("    \"weightKg\": ${body.weightKg},\n")
+                append("    \"age\": ${body.age},\n")
+                append("    \"sex\": ${quote(body.sex.name)}\n")
+                append("  }")
+            }
+            append(",\n")
+            append("  \"sessions\": ")
+            if (ordered.isEmpty()) {
+                append("[]")
+            } else {
+                append("[\n")
+                ordered.forEachIndexed { index, session ->
+                    val date = LocalDate.ofEpochDay(session.epochDay)
+                    append("    {\"date\": \"$date\", ")
+                    append("\"workoutId\": ${quote(session.workoutId)}, ")
+                    append("\"sets\": ${session.loggedSets}}")
+                    if (index != ordered.lastIndex) append(',')
+                    append('\n')
+                }
+                append("  ]")
+            }
+            append("\n}\n")
+        }
+    }
+
+    private fun quote(value: String): String = buildString {
+        append('"')
+        value.forEach { character ->
+            when (character) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> if (character.code < 0x20) {
+                    append("\\u")
+                    append(character.code.toString(16).padStart(4, '0'))
+                } else {
+                    append(character)
+                }
+            }
+        }
+        append('"')
+    }
+}

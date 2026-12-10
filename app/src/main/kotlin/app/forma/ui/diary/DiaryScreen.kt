@@ -46,6 +46,7 @@ import java.util.Locale
 fun DiaryScreen(
     plan: TrainingPlan,
     sessions: List<SessionLog>,
+    onExport: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -72,7 +73,15 @@ fun DiaryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FormaWordmark()
-            FormaTextButton(text = "Close", onClick = onClose)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FormaTextButton(
+                    text = "Export",
+                    onClick = onExport,
+                    color = colors.primary,
+                )
+                Spacer(Modifier.width(12.dp))
+                FormaTextButton(text = "Close", onClick = onClose)
+            }
         }
 
         Column(
