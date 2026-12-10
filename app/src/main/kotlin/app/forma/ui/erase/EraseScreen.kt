@@ -32,6 +32,7 @@ import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.formaContentWidth
 
 @Composable
 fun EraseScreen(
@@ -46,6 +47,7 @@ fun EraseScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {

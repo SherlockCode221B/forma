@@ -28,6 +28,7 @@ import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.formaContentWidth
 import app.forma.ui.shortLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -53,6 +54,7 @@ fun SessionCompleteScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {

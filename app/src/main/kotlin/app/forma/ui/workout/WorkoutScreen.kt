@@ -43,6 +43,7 @@ import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MovementPlate
 import app.forma.ui.components.figurePose
+import app.forma.ui.components.formaContentWidth
 import app.forma.ui.label
 import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.theme.Signal
@@ -113,6 +114,7 @@ fun WorkoutScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {

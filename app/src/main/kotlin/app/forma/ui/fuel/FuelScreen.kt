@@ -49,6 +49,7 @@ import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.formaContentWidth
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -87,6 +88,7 @@ fun FuelScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {

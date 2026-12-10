@@ -37,6 +37,7 @@ import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.formaContentWidth
 import app.forma.ui.label
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -63,6 +64,7 @@ fun DiaryScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {

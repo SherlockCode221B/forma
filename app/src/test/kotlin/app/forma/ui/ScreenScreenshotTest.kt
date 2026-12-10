@@ -146,6 +146,14 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w1024dp-h1366dp-mdpi")
+    fun homeTablet() {
+        capture("home-tablet") {
+            HomeScreen(profile = profile, plan = plan, onStartWorkout = {})
+        }
+    }
+
+    @Test
     fun homeKeptToday() {
         val today = LocalDate.now()
         val current = plan.workouts.firstOrNull { it.day == today.dayOfWeek }
@@ -323,6 +331,19 @@ class ScreenScreenshotTest {
     fun diaryEmpty() {
         capture("diary-empty") {
             DiaryScreen(plan = plan, sessions = emptyList(), onExport = {}, onClose = {})
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1024dp-h1366dp-mdpi")
+    fun diaryTablet() {
+        capture("diary-tablet") {
+            DiaryScreen(
+                plan = plan,
+                sessions = sampleSessions(),
+                onExport = {},
+                onClose = {},
+            )
         }
     }
 

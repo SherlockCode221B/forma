@@ -28,6 +28,7 @@ import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MovementPlate
 import app.forma.ui.components.figurePose
+import app.forma.ui.components.formaContentWidth
 
 @Composable
 fun ExerciseDetailScreen(
@@ -45,6 +46,7 @@ fun ExerciseDetailScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {

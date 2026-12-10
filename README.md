@@ -49,6 +49,8 @@ run.
 - **Fuel targets** — calorie and protein/carb/fat targets from height, weight,
   age, and training load. Numbers only: no food database, no logging, no
   cloud.
+- **A composed wide layout** — on tablets and unfolded foldables the editorial
+  column stays centred at a readable measure while backgrounds run edge to edge.
 - **Light and dark themes**, bundled variable fonts, and a launcher mark drawn
   as a vector.
 

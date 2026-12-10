@@ -33,6 +33,7 @@ import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.formaContentWidth
 
 @Composable
 fun WelcomeScreen(
@@ -68,6 +69,7 @@ fun WelcomeScreen(
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(scrollState)
+                .formaContentWidth()
                 .padding(horizontal = 24.dp),
         ) {
             Spacer(Modifier.height(12.dp))

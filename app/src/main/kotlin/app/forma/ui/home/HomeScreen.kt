@@ -45,6 +45,7 @@ import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MotionFigure
 import app.forma.ui.components.figurePose
+import app.forma.ui.components.formaContentWidth
 import app.forma.ui.label
 import app.forma.ui.theme.Signal
 import app.forma.ui.theme.Volt
@@ -109,6 +110,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
+                .formaContentWidth()
                 .padding(horizontal = 24.dp),
         ) {
             Spacer(Modifier.height(12.dp))

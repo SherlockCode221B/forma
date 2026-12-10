@@ -62,6 +62,7 @@ import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
+import app.forma.ui.components.formaContentWidth
 import java.time.LocalDate
 
 private const val LastStep = 4
@@ -112,6 +113,7 @@ fun OnboardingScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .formaContentWidth()
             .safeDrawingPadding()
             .padding(horizontal = 24.dp),
     ) {
