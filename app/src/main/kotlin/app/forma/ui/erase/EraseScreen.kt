@@ -107,7 +107,7 @@ fun EraseScreen(
                     .padding(16.dp),
             ) {
                 Text(
-                    text = "There is no account, no backup, and no undo. Forma will start again from the welcome screen.",
+                    text = "There is no account, no cloud backup, and no undo. Export a copy from the training log first if you want one.",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
