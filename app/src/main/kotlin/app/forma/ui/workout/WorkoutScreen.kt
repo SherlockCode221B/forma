@@ -447,6 +447,12 @@ private fun WarmUpScreen(
                 )
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             }
+            Spacer(Modifier.height(26.dp))
+            Text(
+                text = "“Arrive before you begin.”",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Spacer(Modifier.height(24.dp))
         }
 
