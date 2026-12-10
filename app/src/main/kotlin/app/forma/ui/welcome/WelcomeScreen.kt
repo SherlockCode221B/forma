@@ -31,12 +31,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.FormaPrimaryButton
+import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 
 @Composable
 fun WelcomeScreen(
     onStart: () -> Unit,
     modifier: Modifier = Modifier,
+    onRestore: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     val colors = MaterialTheme.colorScheme
@@ -114,6 +116,14 @@ fun WelcomeScreen(
             FormaPrimaryButton(
                 text = "Build my plan",
                 onClick = onStart,
+            )
+
+            Spacer(Modifier.height(6.dp))
+            FormaTextButton(
+                text = "Restore a backup",
+                onClick = onRestore,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(Modifier.height(14.dp))

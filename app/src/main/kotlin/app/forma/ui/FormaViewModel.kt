@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forma.data.ProfileStore
+import app.forma.domain.export.BackupImport
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
@@ -94,6 +95,22 @@ class FormaViewModel(
     fun eraseEverything() {
         viewModelScope.launch {
             profileStore.clear()
+        }
+    }
+
+    /**
+     * Restores a parsed backup and reports whether the file was a usable Forma
+     * backup. The callback runs on the main thread.
+     */
+    fun restoreBackup(json: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val backup = BackupImport.parse(json)
+            if (backup == null) {
+                onResult(false)
+            } else {
+                profileStore.restore(backup)
+                onResult(true)
+            }
         }
     }
 }

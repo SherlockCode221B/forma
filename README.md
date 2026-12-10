@@ -13,7 +13,7 @@ network permission in the release app.
   <img src="docs/screenshots/exercise-detail.jpg" width="240" alt="Exercise form guide with a large animation and coaching notes" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/welcome.jpg" width="240" alt="Welcome screen" />
+  <img src="docs/screenshots/welcome.jpg" width="240" alt="Welcome screen with plan and restore actions" />
   <img src="docs/screenshots/fuel.jpg" width="240" alt="Daily calorie and macro targets from body stats" />
   <img src="docs/screenshots/diary.jpg" width="240" alt="Training log grouped by month with an export action" />
 </p>
@@ -41,6 +41,9 @@ run.
 - **A take-it-with-you export** — write the profile, body stats, and full
   session history to a readable JSON file through the system picker. No storage
   permission, no account, and no cloud.
+- **Restore on a new device** — pick a Forma backup and the interview answers,
+  body stats, and log come back. The file is read on device; nothing is
+  uploaded.
 - **A streak** — consecutive kept days, shown on the plan once you have two in
   a row.
 - **Fuel targets** — calorie and protein/carb/fat targets from height, weight,
@@ -81,7 +84,7 @@ run.
 - MVVM with unidirectional state; no navigation library — screens are driven by
   a small amount of saved UI state
 - Preferences DataStore for the profile, body stats, and session history, with
-  a readable JSON export through the system document picker
+  a readable JSON export and restore through the system document picker
 - Custom Compose Canvas motion rig
 - Roborazzi + Robolectric screenshot tests rendered on the JVM in CI, no device
   or emulator required
@@ -107,8 +110,9 @@ workflow artifacts.
 Forma collects nothing. There is no `INTERNET` permission in the manifest, no
 analytics SDK, and no remote configuration. CI builds the release APK and fails
 if a network permission ever appears. The training log can write a JSON copy
-through the system picker whenever you want one. "Erase my data" on the plan —
-or clearing app data — removes everything Forma knows about you.
+through the system picker whenever you want one, and the welcome screen can
+read one back. "Erase my data" on the plan — or clearing app data — removes
+everything Forma knows about you.
 
 ## Contributing
 

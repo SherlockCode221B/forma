@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.forma.domain.export.RestoredBackup
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
@@ -125,6 +126,38 @@ class ProfileStore(private val context: Context) {
 
     suspend fun clear() {
         context.profileDataStore.edit { it.clear() }
+    }
+
+    /** Replaces everything on device with a parsed backup file. */
+    suspend fun restore(backup: RestoredBackup) {
+        context.profileDataStore.edit { preferences ->
+            preferences.clear()
+            preferences[Keys.Onboarded] = true
+            preferences[Keys.Name] = backup.profile.name
+            preferences[Keys.Goal] = backup.profile.goal.name
+            preferences[Keys.Experience] = backup.profile.experience.name
+            preferences[Keys.DaysPerWeek] = backup.profile.daysPerWeek
+            preferences[Keys.MinutesPerSession] = backup.profile.minutesPerSession
+            preferences[Keys.CreatedAt] = backup.profile.createdAtEpochDay
+
+            backup.body?.let { stats ->
+                preferences[Keys.HeightCm] = stats.heightCm
+                preferences[Keys.WeightKg] = stats.weightKg
+                preferences[Keys.Age] = stats.age
+                preferences[Keys.Sex] = stats.sex.name
+            }
+
+            val history = backup.sessions
+                .sortedByDescending { it.epochDay }
+                .take(SessionLogCodec.MaxEntries)
+            if (history.isNotEmpty()) {
+                val newest = history.first()
+                preferences[Keys.Sessions] = SessionLogCodec.encode(history)
+                preferences[Keys.LastWorkoutId] = newest.workoutId
+                preferences[Keys.LastSessionDay] = newest.epochDay
+                preferences[Keys.LastSessionSets] = newest.loggedSets
+            }
+        }
     }
 
     /**

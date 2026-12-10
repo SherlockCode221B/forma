@@ -1,5 +1,7 @@
 package app.forma.ui
 
+import android.content.Context
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forma.domain.export.BackupImport
 import app.forma.domain.export.ProfileExport
 import app.forma.domain.history.StreakCalculator
 import app.forma.domain.nutrition.NutritionCalculator
@@ -69,6 +72,26 @@ fun FormaApp(
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val text = runCatching { readBounded(context, uri, BackupImport.MaxChars) }
+                .getOrNull()
+            if (text == null) {
+                Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
+            } else {
+                viewModel.restoreBackup(text) { restored ->
+                    val message = if (restored) {
+                        "Backup restored"
+                    } else {
+                        "That file is not a Forma backup"
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     Box(modifier.fillMaxSize()) {
         when (val current = state) {
@@ -81,7 +104,18 @@ fun FormaApp(
                         onBack = viewModel::closeInterview,
                     )
                 } else {
-                    WelcomeScreen(onStart = viewModel::startInterview)
+                    WelcomeScreen(
+                        onStart = viewModel::startInterview,
+                        onRestore = {
+                            restoreLauncher.launch(
+                                arrayOf(
+                                    "application/json",
+                                    "application/octet-stream",
+                                    "text/plain",
+                                ),
+                            )
+                        },
+                    )
                 }
             }
 
@@ -200,5 +234,25 @@ private fun LoadingScreen() {
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
+    }
+}
+
+/**
+ * Reads at most [maxChars] characters from a picked document, refusing files
+ * that would not fit a backup rather than buffering something oversized.
+ */
+private fun readBounded(context: Context, uri: Uri, maxChars: Int): String? {
+    val input = context.contentResolver.openInputStream(uri) ?: return null
+    return input.use { stream ->
+        val limit = maxChars * 4
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            if (output.size() + read > limit) return null
+            output.write(buffer, 0, read)
+        }
+        output.toString("UTF-8")
     }
 }
