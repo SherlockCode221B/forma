@@ -32,7 +32,8 @@ themes, all rendered on the JVM without a device.
   log or fuel targets. Changing a goal or schedule is a change of inputs, not a
   locked template.
 - **A workout player** — animated side-view figure, exercise stats, coach cue,
-  tappable set logging, and a rest countdown between sets that can be skipped.
+  tappable set logging, and a rest countdown between sets that can be skipped
+  and buzzes when it ends. The screen stays awake while you train.
 - **A form guide** — tap the drawing or any exercise in the list for a larger
   animation, the coaching cue, and three durable form notes.
 - **Session completion** — log the work, see the totals, cool down with three

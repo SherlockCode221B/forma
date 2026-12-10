@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.Movement
 import app.forma.domain.model.Workout
@@ -69,6 +71,12 @@ fun WorkoutScreen(
     val isLast = index == workout.exercises.lastIndex
     val haptics = LocalHapticFeedback.current
     val motionEnabled = LocalFormaMotionEnabled.current
+    val view = LocalView.current
+
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
 
     fun logSet(setIndex: Int) {
         val previous = loggedSets.getOrElse(index) { 0 }
@@ -94,6 +102,9 @@ fun WorkoutScreen(
         while (restRemaining > 0) {
             delay(1_000)
             restRemaining -= 1
+        }
+        if (restTotal > 0) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
 
