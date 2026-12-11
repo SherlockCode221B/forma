@@ -138,6 +138,30 @@ class BackupImportTest {
     }
 
     @Test
+    fun `a future session cannot start the plan in the future`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "sessions": [
+                {"date": "2027-06-01", "workoutId": "week1-monday", "sets": 9}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+        val today = LocalDate.of(2026, 12, 11)
+
+        assertEquals(today.toEpochDay(), restored?.planStartEpochDay(today))
+    }
+
+    @Test
     fun `a stored start is kept when one exists`() {
         val restored = BackupImport.parse(
             ProfileExport.encode(profile, body, sessions, LocalDate.of(2026, 12, 10)),
