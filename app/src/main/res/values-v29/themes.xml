@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Force-dark exists from API 29; the base style intentionally omits it. -->
+    <style name="Theme.Forma" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/forma_window_background</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

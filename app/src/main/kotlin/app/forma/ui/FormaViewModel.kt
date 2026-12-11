@@ -63,9 +63,6 @@ class FormaViewModel(
             initialValue = emptyList(),
         )
 
-    var interviewOpen by mutableStateOf(false)
-        private set
-
     /**
      * The last encoded backup, held until the document picker returns. It stays
      * here rather than in the saved-instance state because a long log can be
@@ -82,16 +79,7 @@ class FormaViewModel(
         pendingExport = ""
     }
 
-    fun startInterview() {
-        interviewOpen = true
-    }
-
-    fun closeInterview() {
-        interviewOpen = false
-    }
-
     fun completeInterview(profile: UserProfile) {
-        interviewOpen = false
         viewModelScope.launch {
             val today = LocalDate.now()
             val previousStart =

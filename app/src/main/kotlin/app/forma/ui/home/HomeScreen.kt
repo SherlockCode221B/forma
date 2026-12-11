@@ -66,6 +66,7 @@ fun HomeScreen(
     profile: UserProfile,
     plan: TrainingPlan,
     onStartWorkout: (Workout) -> Unit,
+    modifier: Modifier = Modifier,
     lastSession: SessionLog? = null,
     targets: MacroTargets? = null,
     streak: Int = 0,
@@ -75,7 +76,6 @@ fun HomeScreen(
     onEditProfile: () -> Unit = {},
     onEraseRequest: () -> Unit = {},
     today: LocalDate = rememberToday(),
-    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val weekIndex = PlanProgress.weekIndex(profile.createdAtEpochDay, today)

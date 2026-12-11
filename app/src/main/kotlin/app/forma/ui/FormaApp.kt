@@ -56,6 +56,7 @@ fun FormaApp(
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
+    var interviewOpen by rememberSaveable { mutableStateOf(false) }
     var fuelOpen by rememberSaveable { mutableStateOf(false) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
@@ -104,14 +105,17 @@ fun FormaApp(
             ProfileState.Loading -> LoadingScreen()
 
             ProfileState.Empty -> {
-                if (viewModel.interviewOpen) {
+                if (interviewOpen) {
                     OnboardingScreen(
-                        onComplete = viewModel::completeInterview,
-                        onBack = viewModel::closeInterview,
+                        onComplete = { profile ->
+                            interviewOpen = false
+                            viewModel.completeInterview(profile)
+                        },
+                        onBack = { interviewOpen = false },
                     )
                 } else {
                     WelcomeScreen(
-                        onStart = viewModel::startInterview,
+                        onStart = { interviewOpen = true },
                         onRestore = {
                             restoreLauncher.launch(
                                 arrayOf(
@@ -140,10 +144,13 @@ fun FormaApp(
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
                 }
-                if (viewModel.interviewOpen) {
+                if (interviewOpen) {
                     OnboardingScreen(
-                        onComplete = viewModel::completeInterview,
-                        onBack = viewModel::closeInterview,
+                        onComplete = { updated ->
+                            interviewOpen = false
+                            viewModel.completeInterview(updated)
+                        },
+                        onBack = { interviewOpen = false },
                         initial = current.profile,
                     )
                 } else if (workout != null && finishedSets != null) {
@@ -213,7 +220,7 @@ fun FormaApp(
                         onRenewPlan = { viewModel.renewPlan(current.profile) },
                         onOpenFuel = { fuelOpen = true },
                         onOpenLog = { logOpen = true },
-                        onEditProfile = viewModel::startInterview,
+                        onEditProfile = { interviewOpen = true },
                         onEraseRequest = { eraseOpen = true },
                         onStartWorkout = {
                             finishedSets = null
