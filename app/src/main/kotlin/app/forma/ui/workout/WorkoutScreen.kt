@@ -48,7 +48,6 @@ import app.forma.ui.components.MovementPlate
 import app.forma.ui.components.figurePose
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.label
-import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.theme.Signal
 import kotlinx.coroutines.delay
 
@@ -74,8 +73,8 @@ fun WorkoutScreen(
     val exercise = workout.exercises[index.coerceIn(workout.exercises.indices)]
     val logged = loggedSets.getOrElse(index) { 0 }
     val isLast = index == workout.exercises.lastIndex
+    val totalLogged = loggedSets.sum()
     val haptics = LocalHapticFeedback.current
-    val motionEnabled = LocalFormaMotionEnabled.current
     val view = LocalView.current
 
     DisposableEffect(view) {
@@ -103,7 +102,7 @@ fun WorkoutScreen(
     }
 
     LaunchedEffect(restKey) {
-        if (restRemaining == 0 || !motionEnabled) return@LaunchedEffect
+        if (restRemaining == 0) return@LaunchedEffect
         while (restRemaining > 0) {
             delay(1_000)
             restRemaining -= 1
@@ -261,10 +260,10 @@ fun WorkoutScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = if (logged == exercise.sets) {
-                    "All sets logged. Move on when you're ready."
-                } else {
-                    "Tap each set as you finish it."
+                text = when {
+                    logged == exercise.sets -> "All sets logged. Move on when you're ready."
+                    isLast && totalLogged == 0 -> "Log at least one set to finish."
+                    else -> "Tap each set as you finish it."
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
@@ -367,6 +366,7 @@ fun WorkoutScreen(
 
         FormaPrimaryButton(
             text = if (isLast) "Finish session" else "Next movement",
+            enabled = !isLast || totalLogged > 0,
             onClick = {
                 if (isLast) {
                     onFinished(loggedSets.sum())

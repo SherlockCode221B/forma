@@ -15,6 +15,7 @@ import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.io.IOException
@@ -49,17 +50,7 @@ class ProfileStore(private val context: Context) {
     }
 
     val lastSession: Flow<SessionLog?> = preferences.map { values ->
-        val workoutId = values[Keys.LastWorkoutId]
-        val epochDay = values[Keys.LastSessionDay]
-        if (workoutId == null || epochDay == null) {
-            null
-        } else {
-            SessionLog(
-                workoutId = workoutId,
-                epochDay = epochDay,
-                loggedSets = values[Keys.LastSessionSets] ?: 0,
-            )
-        }
+        historyOf(values).firstOrNull()
     }
 
     val sessions: Flow<List<SessionLog>> = preferences.map { values ->
@@ -104,7 +95,13 @@ class ProfileStore(private val context: Context) {
         }
     }
 
-    suspend fun recordSession(workoutId: String, epochDay: Long, loggedSets: Int) {
+    suspend fun recordSession(
+        workoutId: String,
+        epochDay: Long,
+        loggedSets: Int,
+        workoutTitle: String = "",
+        exercises: List<SessionExercise> = emptyList(),
+    ) {
         context.profileDataStore.edit { preferences ->
             val history = historyOf(preferences).toMutableList()
             history.add(
@@ -113,6 +110,8 @@ class ProfileStore(private val context: Context) {
                     workoutId = workoutId,
                     epochDay = epochDay,
                     loggedSets = loggedSets,
+                    workoutTitle = workoutTitle,
+                    exercises = exercises,
                 ),
             )
             preferences[Keys.LastWorkoutId] = workoutId
@@ -162,10 +161,16 @@ class ProfileStore(private val context: Context) {
 
     /**
      * Before the log existed, only the last session was stored. Seed history
-     * with it so an existing install does not start empty.
+     * with it so an existing install does not start empty. A session with no
+     * logged sets never counted as a kept day, so it is left out here.
      */
     private fun historyOf(preferences: Preferences): List<SessionLog> {
-        preferences[Keys.Sessions]?.let { return SessionLogCodec.decode(it) }
+        val stored = preferences[Keys.Sessions]?.let(SessionLogCodec::decode)
+            ?: legacyHistoryOf(preferences)
+        return stored.filter { it.loggedSets > 0 }
+    }
+
+    private fun legacyHistoryOf(preferences: Preferences): List<SessionLog> {
         val workoutId = preferences[Keys.LastWorkoutId] ?: return emptyList()
         val epochDay = preferences[Keys.LastSessionDay] ?: return emptyList()
         return listOf(

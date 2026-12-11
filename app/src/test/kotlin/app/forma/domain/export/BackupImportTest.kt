@@ -4,6 +4,7 @@ import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.time.LocalDate
@@ -121,7 +122,8 @@ class BackupImportTest {
                 {"date": "2026-12-01", "workoutId": "w", "sets": 5},
                 {"date": "not-a-date", "workoutId": "w", "sets": 5},
                 {"workoutId": "w", "sets": 5},
-                {"date": "2026-12-02", "workoutId": "", "sets": 5}
+                {"date": "2026-12-02", "workoutId": "", "sets": 5},
+                {"date": "2026-12-03", "workoutId": "w", "sets": 0}
               ]
             }
         """.trimIndent()
@@ -132,7 +134,80 @@ class BackupImportTest {
     }
 
     @Test
+    fun `round trips session snapshots`() {
+        val snapshot = SessionLog(
+            workoutId = "week1-wednesday",
+            epochDay = LocalDate.of(2026, 12, 9).toEpochDay(),
+            loggedSets = 7,
+            workoutTitle = "Full body / B",
+            exercises = listOf(
+                SessionExercise("Push-up", 3, "8–10 reps"),
+                SessionExercise("Row | hinge; 50%", 2, "30 sec / side"),
+            ),
+        )
+        val restored = BackupImport.parse(
+            ProfileExport.encode(profile, body, listOf(snapshot)),
+        )
+        assertEquals(listOf(snapshot), restored?.sessions)
+    }
+
+    @Test
+    fun `round trips a backup with no name`() {
+        val unnamed = profile.copy(name = "")
+        val restored = BackupImport.parse(
+            ProfileExport.encode(unnamed, body, sessions),
+        )
+        assertEquals(unnamed, restored?.profile)
+    }
+
+    @Test
+    fun `drops a body outside the editable range but keeps the profile`() {
+        val json = ProfileExport.encode(
+            profile,
+            body.copy(heightCm = 40),
+            sessions,
+        )
+        val restored = BackupImport.parse(json)
+        assertEquals(profile, restored?.profile)
+        assertNull(restored?.body)
+    }
+
+    @Test
+    fun `accepts body values at the edge of the editable range`() {
+        val edge = BodyStats(
+            heightCm = BodyStats.HeightCm.first,
+            weightKg = BodyStats.WeightKg.last,
+            age = BodyStats.Age.first,
+            sex = BiologicalSex.MALE,
+        )
+        val restored = BackupImport.parse(
+            ProfileExport.encode(profile, edge, emptyList()),
+        )
+        assertEquals(edge, restored?.body)
+    }
+
+    @Test
     fun `rejects oversized input`() {
         assertNull(BackupImport.parse("x".repeat(BackupImport.MaxChars + 1)))
+    }
+
+    @Test
+    fun `rejects deeply nested json instead of exhausting the stack`() {
+        val nested = "[".repeat(5_000) + "]".repeat(5_000)
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "ignored": $nested
+            }
+        """.trimIndent()
+        assertNull(BackupImport.parse(json))
     }
 }

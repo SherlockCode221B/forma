@@ -149,4 +149,32 @@ class PlanGeneratorTest {
         }
         assertTrue(lower.warmUp.any { it.id == ExerciseCatalog.deepSquatHold.id })
     }
+
+    @Test
+    fun `warm ups never repeat a working movement`() {
+        Goal.entries.forEach { goal ->
+            Experience.entries.forEach { experience ->
+                (2..6).forEach { days ->
+                    listOf(15, 25, 40, 60).forEach { minutes ->
+                        val plan = generator.generate(
+                            profile(
+                                days = days,
+                                minutes = minutes,
+                                experience = experience,
+                                goal = goal,
+                            ),
+                            weekIndex = 4,
+                        )
+                        plan.workouts.forEach { workout ->
+                            val working = workout.exercises.map { it.id }.toSet()
+                            assertTrue(
+                                "$goal/$experience/${workout.day} repeats a working movement",
+                                workout.warmUp.none { it.id in working },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

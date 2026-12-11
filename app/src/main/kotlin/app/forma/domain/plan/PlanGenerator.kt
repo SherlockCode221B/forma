@@ -62,24 +62,32 @@ class PlanGenerator {
 
     /**
      * Two or three mobility seeds chosen from the day's patterns. They open the
-     * session in the player but are never counted as working sets.
+     * session in the player but are never counted as working sets, and never
+     * repeat a movement already in the working block.
      */
     private fun warmUpFor(
         seeds: List<ExerciseSeed>,
         experience: Experience,
     ): List<Exercise> {
         val movements = seeds.map { it.movement }.toSet()
-        val picks = buildList {
+        val workingIds = seeds.map { it.id }.toSet()
+        val lowerBody = movements.any {
+            it == Movement.SQUAT || it == Movement.LUNGE
+        }
+        val pushes = Movement.PUSH in movements
+        val candidates = buildList {
             add(ExerciseCatalog.catCow)
             add(ExerciseCatalog.worldsGreatestStretch)
-            when {
-                movements.any { it == Movement.SQUAT || it == Movement.LUNGE } ->
-                    add(ExerciseCatalog.deepSquatHold)
-                Movement.PUSH in movements -> add(ExerciseCatalog.shoulderOpener)
-            }
+            if (lowerBody) add(ExerciseCatalog.deepSquatHold)
+            if (pushes) add(ExerciseCatalog.shoulderOpener)
+            add(ExerciseCatalog.ninetyNinety)
+            add(ExerciseCatalog.deepSquatHold)
+            add(ExerciseCatalog.hipFlexorStretch)
+            add(ExerciseCatalog.ankleRock)
         }
-        return picks
+        return candidates
             .distinctBy { it.id }
+            .filterNot { it.id in workingIds }
             .take(3)
             .map { seed ->
                 seed.toExercise(experience).copy(

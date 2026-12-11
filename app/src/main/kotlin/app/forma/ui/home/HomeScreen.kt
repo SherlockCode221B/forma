@@ -46,6 +46,7 @@ import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MotionFigure
 import app.forma.ui.components.figurePose
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.rememberToday
 import app.forma.ui.label
 import app.forma.ui.theme.Signal
 import app.forma.ui.theme.Volt
@@ -73,10 +74,10 @@ fun HomeScreen(
     onOpenLog: () -> Unit = {},
     onEditProfile: () -> Unit = {},
     onEraseRequest: () -> Unit = {},
+    today: LocalDate = rememberToday(),
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val today = remember { LocalDate.now() }
     val weekIndex = PlanProgress.weekIndex(profile.createdAtEpochDay, today)
     val planComplete = PlanProgress.isComplete(profile.createdAtEpochDay, today)
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))

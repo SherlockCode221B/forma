@@ -58,7 +58,21 @@ object ProfileExport {
                     val date = LocalDate.ofEpochDay(session.epochDay)
                     append("    {\"date\": \"$date\", ")
                     append("\"workoutId\": ${quote(session.workoutId)}, ")
-                    append("\"sets\": ${session.loggedSets}}")
+                    append("\"sets\": ${session.loggedSets}")
+                    if (session.workoutTitle.isNotBlank()) {
+                        append(", \"title\": ${quote(session.workoutTitle)}")
+                    }
+                    if (session.exercises.isNotEmpty()) {
+                        append(", \"exercises\": [")
+                        session.exercises.forEachIndexed { exerciseIndex, exercise ->
+                            append("{\"name\": ${quote(exercise.name)}, ")
+                            append("\"sets\": ${exercise.sets}, ")
+                            append("\"reps\": ${quote(exercise.reps)}}")
+                            if (exerciseIndex != session.exercises.lastIndex) append(", ")
+                        }
+                        append("]")
+                    }
+                    append("}")
                     if (index != ordered.lastIndex) append(',')
                     append('\n')
                 }

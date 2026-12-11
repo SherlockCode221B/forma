@@ -4,6 +4,7 @@ import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.time.LocalDate
@@ -83,6 +84,24 @@ class ProfileExportTest {
         assertTrue(newest in 0..<middle)
         assertTrue(middle in 0..<oldest)
         assertTrue(text.contains("\"sets\": 9"))
+    }
+
+    @Test
+    fun `writes the session snapshot and escapes it`() {
+        val snapshot = SessionLog(
+            workoutId = "week1-monday",
+            epochDay = LocalDate.of(2026, 12, 9).toEpochDay(),
+            loggedSets = 9,
+            workoutTitle = "Full \"body\" / A",
+            exercises = listOf(
+                SessionExercise("Push-up", 3, "8–10 reps"),
+                SessionExercise("Row\\hinge", 2, "30 sec / side"),
+            ),
+        )
+        val text = encode(sessions = listOf(snapshot))
+        assertTrue(text.contains("\"title\": \"Full \\\"body\\\" / A\""))
+        assertTrue(text.contains("\"name\": \"Row\\\\hinge\""))
+        assertTrue(text.contains("\"exercises\": ["))
     }
 
     @Test

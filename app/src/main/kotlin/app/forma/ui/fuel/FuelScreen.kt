@@ -65,9 +65,15 @@ fun FuelScreen(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
 
-    var height by rememberSaveable { mutableIntStateOf(saved?.heightCm ?: 175) }
-    var weight by rememberSaveable { mutableIntStateOf(saved?.weightKg ?: 75) }
-    var age by rememberSaveable { mutableIntStateOf(saved?.age ?: 30) }
+    var height by rememberSaveable {
+        mutableIntStateOf((saved?.heightCm ?: 175).coerceIn(BodyStats.HeightCm))
+    }
+    var weight by rememberSaveable {
+        mutableIntStateOf((saved?.weightKg ?: 75).coerceIn(BodyStats.WeightKg))
+    }
+    var age by rememberSaveable {
+        mutableIntStateOf((saved?.age ?: 30).coerceIn(BodyStats.Age))
+    }
     var sexName by rememberSaveable { mutableStateOf(saved?.sex?.name) }
     val sex = sexName?.let { value ->
         runCatching { BiologicalSex.valueOf(value) }.getOrNull()
@@ -170,7 +176,7 @@ fun FuelScreen(
                 label = "HEIGHT",
                 value = height,
                 unit = "CM",
-                range = 140..210,
+                range = BodyStats.HeightCm,
                 decrementDescription = "Decrease height",
                 incrementDescription = "Increase height",
                 onChange = { height = it },
@@ -180,7 +186,7 @@ fun FuelScreen(
                 label = "WEIGHT",
                 value = weight,
                 unit = "KG",
-                range = 40..160,
+                range = BodyStats.WeightKg,
                 decrementDescription = "Decrease weight",
                 incrementDescription = "Increase weight",
                 onChange = { weight = it },
@@ -190,7 +196,7 @@ fun FuelScreen(
                 label = "AGE",
                 value = age,
                 unit = "YRS",
-                range = 16..80,
+                range = BodyStats.Age,
                 decrementDescription = "Decrease age",
                 incrementDescription = "Increase age",
                 onChange = { age = it },

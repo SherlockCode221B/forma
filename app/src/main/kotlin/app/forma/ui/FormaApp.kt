@@ -31,6 +31,7 @@ import app.forma.domain.history.StreakCalculator
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.domain.plan.PlanProgress
+import app.forma.ui.components.rememberToday
 import app.forma.ui.diary.DiaryScreen
 import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
@@ -120,17 +121,16 @@ fun FormaApp(
             }
 
             is ProfileState.Ready -> {
-                val weekIndex = remember(current.profile.createdAtEpochDay) {
-                    PlanProgress.weekIndex(current.profile.createdAtEpochDay, LocalDate.now())
-                }
+                val today = rememberToday()
+                val weekIndex = PlanProgress.weekIndex(current.profile.createdAtEpochDay, today)
                 val plan = remember(current.profile, weekIndex) {
                     PlanGenerator().generate(current.profile, weekIndex)
                 }
                 val targets = remember(current.profile, bodyStats) {
                     bodyStats?.let { NutritionCalculator.targets(current.profile, it) }
                 }
-                val streak = remember(sessions) {
-                    StreakCalculator.current(sessions, LocalDate.now())
+                val streak = remember(sessions, today) {
+                    StreakCalculator.current(sessions, today)
                 }
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
@@ -155,7 +155,7 @@ fun FormaApp(
                         workout = workout,
                         onExit = { activeWorkoutId = null },
                         onFinished = { logged ->
-                            viewModel.recordSession(workout.id, logged)
+                            viewModel.recordSession(workout, logged)
                             finishedSets = logged
                         },
                     )
@@ -198,6 +198,7 @@ fun FormaApp(
                         lastSession = lastSession,
                         targets = targets,
                         streak = streak,
+                        today = today,
                         onRenewPlan = { viewModel.renewPlan(current.profile) },
                         onOpenFuel = { fuelOpen = true },
                         onOpenLog = { logOpen = true },

@@ -130,6 +130,18 @@ internal object ExerciseCatalog {
         Movement.MOBILITY,
         "Breathe into the bottom and let the hips soften.",
     )
+    val hipFlexorStretch = ExerciseSeed(
+        "hip_flexor_stretch",
+        "Hip flexor stretch",
+        Movement.MOBILITY,
+        "Tuck the pelvis under before you lean.",
+    )
+    val ankleRock = ExerciseSeed(
+        "ankle_rock",
+        "Ankle rock",
+        Movement.MOBILITY,
+        "Heel stays heavy; knee tracks over the toes.",
+    )
     val calfRaise = ExerciseSeed(
         "calf_raise",
         "Calf raise",
@@ -158,6 +170,8 @@ internal object ExerciseCatalog {
         ninetyNinety,
         shoulderOpener,
         deepSquatHold,
+        hipFlexorStretch,
+        ankleRock,
         calfRaise,
     )
 }

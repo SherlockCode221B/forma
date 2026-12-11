@@ -4,6 +4,7 @@ import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.time.LocalDate
@@ -17,8 +18,9 @@ data class RestoredBackup(
 
 /**
  * Reads the JSON that [ProfileExport] writes. A hand-rolled reader keeps the app
- * dependency-free; anything malformed, unnamed, or from a future format is
- * rejected rather than trusted.
+ * dependency-free; anything malformed or from a future format is rejected
+ * rather than trusted. Sessions with bad rows are skipped so a single damaged
+ * line cannot block the whole restore.
  */
 object BackupImport {
 
@@ -61,9 +63,9 @@ object BackupImport {
     }
 
     private fun Map<*, *>.toBody(): BodyStats? {
-        val height = int("heightCm")?.takeIf { it in 90..260 } ?: return null
-        val weight = int("weightKg")?.takeIf { it in 25..400 } ?: return null
-        val age = int("age")?.takeIf { it in 13..110 } ?: return null
+        val height = int("heightCm")?.takeIf { it in BodyStats.HeightCm } ?: return null
+        val weight = int("weightKg")?.takeIf { it in BodyStats.WeightKg } ?: return null
+        val age = int("age")?.takeIf { it in BodyStats.Age } ?: return null
         val sex = string("sex")?.toEnum<BiologicalSex>() ?: return null
         return BodyStats(heightCm = height, weightKg = weight, age = age, sex = sex)
     }
@@ -71,12 +73,27 @@ object BackupImport {
     private fun Map<*, *>.toSession(): SessionLog? {
         val workoutId = string("workoutId")?.takeIf { it.isNotBlank() } ?: return null
         val epochDay = date("date")?.toEpochDay() ?: return null
-        val sets = int("sets")?.takeIf { it >= 0 } ?: return null
+        val sets = int("sets")?.takeIf { it > 0 } ?: return null
+        val title = string("title")?.trim().orEmpty().take(60)
+        val exercises = (this["exercises"] as? List<*>)
+            .orEmpty()
+            .mapNotNull { (it as? Map<*, *>)?.toSessionExercise() }
+            .take(12)
         return SessionLog(
             workoutId = workoutId.take(80),
             epochDay = epochDay,
             loggedSets = sets,
+            workoutTitle = title,
+            exercises = exercises,
         )
+    }
+
+    private fun Map<*, *>.toSessionExercise(): SessionExercise? {
+        val name = string("name")?.trim().orEmpty().take(60).takeIf { it.isNotBlank() }
+            ?: return null
+        val sets = int("sets")?.takeIf { it in 0..99 } ?: return null
+        val reps = string("reps").orEmpty().take(40)
+        return SessionExercise(name = name, sets = sets, reps = reps)
     }
 
     private fun Map<*, *>.string(key: String): String? = this[key] as? String
@@ -99,23 +116,26 @@ object BackupImport {
  * A tiny JSON reader, just enough to trust a file this app wrote. Values are
  * `Map`, `List`, `String`, `Double`, `Boolean`, or `null`.
  */
+private const val MaxDepth = 24
+
 private class JsonValue(private val source: String) {
 
     private var index = 0
 
     fun read(): Any? {
-        val value = readValue()
+        val value = readValue(0)
         skipWhitespace()
         check(index == source.length) { "Trailing characters" }
         return value
     }
 
-    private fun readValue(): Any? {
+    private fun readValue(depth: Int): Any? {
         skipWhitespace()
         check(index < source.length) { "Unexpected end" }
+        check(depth <= MaxDepth) { "Nested too deeply" }
         return when (source[index]) {
-            '{' -> readObject()
-            '[' -> readArray()
+            '{' -> readObject(depth)
+            '[' -> readArray(depth)
             '"' -> readString()
             't' -> readLiteral("true", true)
             'f' -> readLiteral("false", false)
@@ -124,7 +144,7 @@ private class JsonValue(private val source: String) {
         }
     }
 
-    private fun readObject(): Map<String, Any?> {
+    private fun readObject(depth: Int): Map<String, Any?> {
         expect('{')
         val result = LinkedHashMap<String, Any?>()
         skipWhitespace()
@@ -137,7 +157,7 @@ private class JsonValue(private val source: String) {
             val key = readString()
             skipWhitespace()
             expect(':')
-            result[key] = readValue()
+            result[key] = readValue(depth + 1)
             skipWhitespace()
             when (peek()) {
                 ',' -> index++
@@ -150,7 +170,7 @@ private class JsonValue(private val source: String) {
         }
     }
 
-    private fun readArray(): List<Any?> {
+    private fun readArray(depth: Int): List<Any?> {
         expect('[')
         val result = mutableListOf<Any?>()
         skipWhitespace()
@@ -159,7 +179,7 @@ private class JsonValue(private val source: String) {
             return result
         }
         while (true) {
-            result += readValue()
+            result += readValue(depth + 1)
             skipWhitespace()
             when (peek()) {
                 ',' -> index++

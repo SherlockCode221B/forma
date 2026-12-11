@@ -71,4 +71,37 @@ class NutritionCalculatorTest {
         assertTrue(targets.carbsG >= 50)
         assertTrue(targets.fatG >= 45)
     }
+
+    @Test
+    fun aggressiveCutsStayAboveTheCalorieFloor() {
+        val tiny = BodyStats(heightCm = 140, weightKg = 40, age = 80, sex = BiologicalSex.FEMALE)
+        val targets = NutritionCalculator.targets(
+            femaleProfile.copy(goal = Goal.FAT_LOSS, daysPerWeek = 2),
+            tiny,
+        )
+        assertEquals(1200, targets.calories)
+    }
+
+    @Test
+    fun extremeMacrosStayNearTheCalorieTarget() {
+        val bodies = listOf(
+            BodyStats(heightCm = 140, weightKg = 40, age = 80, sex = BiologicalSex.FEMALE),
+            BodyStats(heightCm = 140, weightKg = 160, age = 80, sex = BiologicalSex.FEMALE),
+            BodyStats(heightCm = 210, weightKg = 160, age = 16, sex = BiologicalSex.MALE),
+        )
+        for (body in bodies) {
+            for (goal in listOf(Goal.FAT_LOSS, Goal.STRENGTH)) {
+                val targets = NutritionCalculator.targets(
+                    femaleProfile.copy(goal = goal, daysPerWeek = 2),
+                    body,
+                )
+                val macroCalories =
+                    targets.proteinG * 4 + targets.carbsG * 4 + targets.fatG * 9
+                assertTrue(
+                    "$body / $goal: $macroCalories kcal against ${targets.calories}",
+                    macroCalories <= targets.calories + 100,
+                )
+            }
+        }
+    }
 }

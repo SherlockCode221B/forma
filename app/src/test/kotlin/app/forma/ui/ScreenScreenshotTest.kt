@@ -1,6 +1,8 @@
 package app.forma.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -15,6 +17,7 @@ import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
 import app.forma.domain.model.Movement
+import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import app.forma.domain.nutrition.NutritionCalculator
@@ -381,6 +384,33 @@ class ScreenScreenshotTest {
         }
     }
 
+    @Test
+    fun diaryKeepsItsOwnSnapshotWhenThePlanChanges() {
+        val past = SessionLog(
+            workoutId = plan.workouts.first().id,
+            epochDay = LocalDate.now().minusDays(3).toEpochDay(),
+            loggedSets = 7,
+            workoutTitle = "Full body / B",
+            exercises = listOf(SessionExercise("Push-up", 3, "8–10 reps")),
+        )
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                DiaryScreen(
+                    plan = plan,
+                    sessions = listOf(past),
+                    onExport = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.onAllNodesWithTag("diary-entry")[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Full body / B").assertExists()
+        composeRule.onNodeWithText("Push-up").assertExists()
+        composeRule.onNodeWithText("3 × 8–10 reps").assertExists()
+        composeRule.onNodeWithText(plan.workouts.first().title).assertDoesNotExist()
+    }
+
     private fun sampleSessions(): List<SessionLog> {
         val today = LocalDate.now()
         return listOf(
@@ -437,6 +467,30 @@ class ScreenScreenshotTest {
         ) {
             WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
         }
+    }
+
+    @Test
+    fun finishNeedsAtLeastOneLoggedSet() {
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                WorkoutScreen(
+                    workout = plan.workouts.first(),
+                    onExit = {},
+                    onFinished = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Start set one").performClick()
+        composeRule.waitForIdle()
+        repeat(plan.workouts.first().exercises.size - 1) {
+            composeRule.onNodeWithText("Next movement").performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithText("Finish session").assertIsNotEnabled()
+        composeRule.onNodeWithText("SET 1").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Finish session").assertIsEnabled()
     }
 
     @Test

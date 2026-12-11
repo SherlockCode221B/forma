@@ -10,6 +10,8 @@ import app.forma.domain.export.BackupImport
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.Workout
+import app.forma.domain.model.snapshotExercises
 import app.forma.domain.plan.PlanProgress
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,12 +87,16 @@ class FormaViewModel(
         }
     }
 
-    fun recordSession(workoutId: String, loggedSets: Int) {
+    fun recordSession(workout: Workout, loggedSets: Int) {
+        // A finished session with no sets is not a kept day; never let one in.
+        if (loggedSets <= 0) return
         viewModelScope.launch {
             profileStore.recordSession(
-                workoutId = workoutId,
+                workoutId = workout.id,
                 epochDay = LocalDate.now().toEpochDay(),
                 loggedSets = loggedSets,
+                workoutTitle = workout.title,
+                exercises = workout.snapshotExercises(),
             )
         }
     }

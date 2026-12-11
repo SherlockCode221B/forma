@@ -40,9 +40,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.history.MonthGrid
 import app.forma.domain.history.MonthGrids
+import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
-import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaTextButton
@@ -164,10 +164,28 @@ fun DiaryScreen(
                         Spacer(Modifier.height(6.dp))
                         previousMonth = month
                     }
+                    val workout = workouts[session.workoutId]
+                    val snapshot = session.exercises.takeIf { it.isNotEmpty() }
+                    val exercises = snapshot ?: workout?.exercises?.map { exercise ->
+                        SessionExercise(
+                            name = exercise.name,
+                            sets = exercise.sets,
+                            reps = exercise.reps,
+                        )
+                    }.orEmpty()
                     DiaryRow(
                         date = date,
                         session = session,
-                        workout = workouts[session.workoutId],
+                        title = session.workoutTitle.takeIf { it.isNotBlank() }
+                            ?: workout?.title
+                            ?: "Session",
+                        movements = if (snapshot != null) {
+                            ""
+                        } else {
+                            workout?.movements
+                                ?.joinToString(" · ") { it.label }
+                                .orEmpty()
+                        },
                         expanded = expandedIndex == index,
                         onToggle = {
                             expandedIndex = if (expandedIndex == index) null else index
@@ -175,7 +193,7 @@ fun DiaryScreen(
                     )
                     if (expandedIndex == index) {
                         SessionBreakdown(
-                            workout = workouts[session.workoutId],
+                            exercises = exercises,
                             loggedSets = session.loggedSets,
                         )
                     }
@@ -218,7 +236,8 @@ private fun DiaryStat(
 private fun DiaryRow(
     date: LocalDate,
     session: SessionLog,
-    workout: Workout?,
+    title: String,
+    movements: String,
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -246,13 +265,12 @@ private fun DiaryRow(
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = workout?.title ?: "Session",
+                text = title,
                 color = colors.onBackground,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val movements = workout?.movements?.joinToString(" · ") { it.label }.orEmpty()
             if (movements.isNotBlank()) {
                 Spacer(Modifier.height(3.dp))
                 Text(
@@ -288,7 +306,7 @@ private fun DiaryRow(
 
 @Composable
 private fun SessionBreakdown(
-    workout: Workout?,
+    exercises: List<SessionExercise>,
     loggedSets: Int,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -302,7 +320,7 @@ private fun SessionBreakdown(
             color = colors.primary,
             style = MaterialTheme.typography.labelSmall,
         )
-        if (workout == null) {
+        if (exercises.isEmpty()) {
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "This session is no longer part of your current plan.",
@@ -312,7 +330,7 @@ private fun SessionBreakdown(
             return@Column
         }
         Spacer(Modifier.height(4.dp))
-        workout.exercises.forEachIndexed { index, exercise ->
+        exercises.forEachIndexed { index, exercise ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
