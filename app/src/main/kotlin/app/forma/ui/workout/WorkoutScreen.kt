@@ -35,6 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.Exercise
 import app.forma.domain.model.Movement
@@ -602,6 +606,10 @@ private fun SetChip(
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
+            }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (done) "Logged" else "Not logged"
             },
         contentAlignment = Alignment.Center,
     ) {

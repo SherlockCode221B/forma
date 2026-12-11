@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.forma.domain.export.RestoredBackup
+import app.forma.domain.export.planStartEpochDay
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
@@ -19,6 +20,7 @@ import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -38,13 +40,20 @@ class ProfileStore(private val context: Context) {
         if (values[Keys.Onboarded] != true) {
             null
         } else {
+            val storedStart = values[Keys.CreatedAt] ?: 0L
             UserProfile(
                 name = values[Keys.Name].orEmpty(),
                 goal = values[Keys.Goal].toEnum(Goal.STRENGTH),
                 experience = values[Keys.Experience].toEnum(Experience.NEW),
                 daysPerWeek = values[Keys.DaysPerWeek] ?: 3,
                 minutesPerSession = values[Keys.MinutesPerSession] ?: 25,
-                createdAtEpochDay = values[Keys.CreatedAt] ?: 0L,
+                // Installs from before the start date was stored begin their
+                // block on the day of their first kept session.
+                createdAtEpochDay = if (storedStart > 0L) {
+                    storedStart
+                } else {
+                    historyOf(values).minOfOrNull { it.epochDay } ?: 0L
+                },
             )
         }
     }
@@ -137,7 +146,7 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.Experience] = backup.profile.experience.name
             preferences[Keys.DaysPerWeek] = backup.profile.daysPerWeek
             preferences[Keys.MinutesPerSession] = backup.profile.minutesPerSession
-            preferences[Keys.CreatedAt] = backup.profile.createdAtEpochDay
+            preferences[Keys.CreatedAt] = backup.planStartEpochDay(LocalDate.now())
 
             backup.body?.let { stats ->
                 preferences[Keys.HeightCm] = stats.heightCm

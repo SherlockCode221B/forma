@@ -14,11 +14,13 @@ import app.forma.domain.model.Workout
 import app.forma.domain.model.snapshotExercises
 import app.forma.domain.plan.PlanProgress
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface ProfileState {
     data object Loading : ProfileState
@@ -63,6 +65,22 @@ class FormaViewModel(
 
     var interviewOpen by mutableStateOf(false)
         private set
+
+    /**
+     * The last encoded backup, held until the document picker returns. It stays
+     * here rather than in the saved-instance state because a long log can be
+     * far too large for a Bundle.
+     */
+    var pendingExport by mutableStateOf("")
+        private set
+
+    fun prepareExport(json: String) {
+        pendingExport = json
+    }
+
+    fun clearPendingExport() {
+        pendingExport = ""
+    }
 
     fun startInterview() {
         interviewOpen = true
@@ -126,7 +144,7 @@ class FormaViewModel(
      */
     fun restoreBackup(json: String, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val backup = BackupImport.parse(json)
+            val backup = withContext(Dispatchers.Default) { BackupImport.parse(json) }
             if (backup == null) {
                 onResult(false)
             } else {

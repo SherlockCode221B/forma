@@ -17,7 +17,12 @@ import app.forma.domain.model.SessionLog
  */
 object SessionLogCodec {
 
-    const val MaxEntries: Int = 60
+    /**
+     * Two years of daily sessions, so the log outlives any single training
+     * block. The cap only exists to keep one preferences value from growing
+     * without bound; it is not a retention policy.
+     */
+    const val MaxEntries: Int = 730
     const val MaxExercises: Int = 12
     const val MaxTitle: Int = 60
     const val MaxName: Int = 60

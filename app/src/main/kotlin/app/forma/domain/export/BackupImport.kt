@@ -17,6 +17,17 @@ data class RestoredBackup(
 )
 
 /**
+ * The day the current block began. Backups written before the start date was
+ * stored have none; fall back to the oldest logged session so the plan keeps
+ * moving instead of being pinned to week one. An empty log starts today.
+ */
+fun RestoredBackup.planStartEpochDay(today: LocalDate): Long {
+    if (profile.createdAtEpochDay > 0L) return profile.createdAtEpochDay
+    val oldest = sessions.minOfOrNull { it.epochDay } ?: return today.toEpochDay()
+    return minOf(oldest, today.toEpochDay())
+}
+
+/**
  * Reads the JSON that [ProfileExport] writes. A hand-rolled reader keeps the app
  * dependency-free; anything malformed or from a future format is rejected
  * rather than trusted. Sessions with bad rows are skipped so a single damaged
@@ -24,7 +35,12 @@ data class RestoredBackup(
  */
 object BackupImport {
 
-    const val MaxChars: Int = 200_000
+    /**
+     * A full log of snapshots stays well under this; the bound only rejects
+     * files that could not plausibly be a Forma backup. Two years of sessions
+     * with full exercise snapshots still fit comfortably.
+     */
+    const val MaxChars: Int = 2_000_000
 
     private const val AppName = "Forma"
     private const val CurrentFormat = 1
@@ -73,7 +89,7 @@ object BackupImport {
     private fun Map<*, *>.toSession(): SessionLog? {
         val workoutId = string("workoutId")?.takeIf { it.isNotBlank() } ?: return null
         val epochDay = date("date")?.toEpochDay() ?: return null
-        val sets = int("sets")?.takeIf { it > 0 } ?: return null
+        val sets = int("sets")?.takeIf { it in 1..99 } ?: return null
         val title = string("title")?.trim().orEmpty().take(60)
         val exercises = (this["exercises"] as? List<*>)
             .orEmpty()
@@ -91,7 +107,7 @@ object BackupImport {
     private fun Map<*, *>.toSessionExercise(): SessionExercise? {
         val name = string("name")?.trim().orEmpty().take(60).takeIf { it.isNotBlank() }
             ?: return null
-        val sets = int("sets")?.takeIf { it in 0..99 } ?: return null
+        val sets = int("sets")?.takeIf { it in 1..99 } ?: return null
         val reps = string("reps").orEmpty().take(40)
         return SessionExercise(name = name, sets = sets, reps = reps)
     }

@@ -77,6 +77,20 @@ class SessionLogCodecTest {
     }
 
     @Test
+    fun `keeps a two-year log intact`() {
+        val sessions = (0 until SessionLogCodec.MaxEntries).map { index ->
+            SessionLog(
+                workoutId = "week1-monday",
+                epochDay = 20_000L + index,
+                loggedSets = 9,
+                workoutTitle = "Full body / A",
+                exercises = listOf(SessionExercise("Push-up", 3, "8–10 reps")),
+            )
+        }
+        assertEquals(sessions, SessionLogCodec.decode(SessionLogCodec.encode(sessions)))
+    }
+
+    @Test
     fun emptyInputDecodesToEmptyList() {
         assertTrue(SessionLogCodec.decode(null).isEmpty())
         assertTrue(SessionLogCodec.decode("").isEmpty())

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +41,9 @@ import app.forma.ui.onboarding.OnboardingScreen
 import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
-import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun FormaApp(
@@ -57,38 +60,40 @@ fun FormaApp(
     var logOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    var pendingExport by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
+        val pending = viewModel.pendingExport
+        viewModel.clearPendingExport()
         if (uri != null) {
-            val written = runCatching {
-                val stream = context.contentResolver.openOutputStream(uri)
-                    ?: error("No output stream")
-                stream.use { output ->
-                    output.write(pendingExport.toByteArray(Charsets.UTF_8))
-                }
-            }.isSuccess
-            val message = if (written) "Backup written" else "Could not write backup"
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            scope.launch {
+                val written = pending.isNotEmpty() &&
+                    withContext(Dispatchers.IO) { writeExport(context, uri, pending) }
+                val message = if (written) "Backup written" else "Could not write backup"
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val text = runCatching { readBounded(context, uri, BackupImport.MaxChars) }
-                .getOrNull()
-            if (text == null) {
-                Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
-            } else {
-                viewModel.restoreBackup(text) { restored ->
-                    val message = if (restored) {
-                        "Backup restored"
-                    } else {
-                        "That file is not a Forma backup"
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching { readBounded(context, uri, BackupImport.MaxChars) }.getOrNull()
+                }
+                if (text == null) {
+                    Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
+                } else {
+                    viewModel.restoreBackup(text) { restored ->
+                        val message = if (restored) {
+                            "Backup restored"
+                        } else {
+                            "That file is not a Forma backup"
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -155,8 +160,11 @@ fun FormaApp(
                         workout = workout,
                         onExit = { activeWorkoutId = null },
                         onFinished = { logged ->
-                            viewModel.recordSession(workout, logged)
-                            finishedSets = logged
+                            // A fast double tap must not write the session twice.
+                            if (finishedSets == null) {
+                                viewModel.recordSession(workout, logged)
+                                finishedSets = logged
+                            }
                         },
                     )
                 } else if (logOpen) {
@@ -164,12 +172,15 @@ fun FormaApp(
                         plan = plan,
                         sessions = sessions,
                         onExport = {
-                            pendingExport = ProfileExport.encode(
-                                profile = current.profile,
-                                body = bodyStats,
-                                sessions = sessions,
+                            viewModel.prepareExport(
+                                ProfileExport.encode(
+                                    profile = current.profile,
+                                    body = bodyStats,
+                                    sessions = sessions,
+                                    today = today,
+                                ),
                             )
-                            exportLauncher.launch("forma-${LocalDate.now()}.json")
+                            exportLauncher.launch("forma-$today.json")
                         },
                         onClose = { logOpen = false },
                     )
@@ -258,3 +269,11 @@ private fun readBounded(context: Context, uri: Uri, maxChars: Int): String? {
         output.toString("UTF-8")
     }
 }
+
+/** Writes the prepared backup to the picked document. Never throws. */
+private fun writeExport(context: Context, uri: Uri, json: String): Boolean =
+    runCatching {
+        val stream = context.contentResolver.openOutputStream(uri)
+            ?: error("No output stream")
+        stream.use { output -> output.write(json.toByteArray(Charsets.UTF_8)) }
+    }.isSuccess

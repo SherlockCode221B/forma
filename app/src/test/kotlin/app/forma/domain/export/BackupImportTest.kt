@@ -1,5 +1,6 @@
 package app.forma.domain.export
 
+import app.forma.data.SessionLogCodec
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.Experience
@@ -88,6 +89,67 @@ class BackupImportTest {
     }
 
     @Test
+    fun `missing start keeps the plan moving from the oldest session`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "sessions": [
+                {"date": "2026-11-20", "workoutId": "week1-monday", "sets": 9},
+                {"date": "2026-11-01", "workoutId": "week1-tuesday", "sets": 12}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+        val today = LocalDate.of(2026, 12, 11)
+
+        assertEquals(
+            LocalDate.of(2026, 11, 1).toEpochDay(),
+            restored?.planStartEpochDay(today),
+        )
+    }
+
+    @Test
+    fun `missing start with an empty log starts today`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              }
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+        val today = LocalDate.of(2026, 12, 11)
+
+        assertEquals(today.toEpochDay(), restored?.planStartEpochDay(today))
+    }
+
+    @Test
+    fun `a stored start is kept when one exists`() {
+        val restored = BackupImport.parse(
+            ProfileExport.encode(profile, body, sessions, LocalDate.of(2026, 12, 10)),
+        )
+
+        assertEquals(
+            profile.createdAtEpochDay,
+            restored?.planStartEpochDay(LocalDate.of(2027, 3, 1)),
+        )
+    }
+
+    @Test
     fun `rejects an unknown goal`() {
         val json = """
             {
@@ -123,7 +185,8 @@ class BackupImportTest {
                 {"date": "not-a-date", "workoutId": "w", "sets": 5},
                 {"workoutId": "w", "sets": 5},
                 {"date": "2026-12-02", "workoutId": "", "sets": 5},
-                {"date": "2026-12-03", "workoutId": "w", "sets": 0}
+                {"date": "2026-12-03", "workoutId": "w", "sets": 0},
+                {"date": "2026-12-04", "workoutId": "w", "sets": 1000000000}
               ]
             }
         """.trimIndent()
@@ -184,6 +247,47 @@ class BackupImportTest {
             ProfileExport.encode(profile, edge, emptyList()),
         )
         assertEquals(edge, restored?.body)
+    }
+
+    @Test
+    fun `round trips a two-year log with snapshots`() {
+        val long = (0 until SessionLogCodec.MaxEntries).map { index ->
+            SessionLog(
+                workoutId = "week1-monday",
+                epochDay = LocalDate.of(2025, 1, 1).toEpochDay() + index,
+                loggedSets = 9,
+                workoutTitle = "Full body / A",
+                exercises = listOf(
+                    SessionExercise("Push-up", 3, "8–10 reps"),
+                    SessionExercise("Bodyweight squat", 3, "10–12 reps"),
+                ),
+            )
+        }
+        val restored = BackupImport.parse(ProfileExport.encode(profile, body, long))
+        assertEquals(long.sortedByDescending { it.epochDay }, restored?.sessions)
+    }
+
+    @Test
+    fun `round trips the largest log the app can hold`() {
+        val name = "x".repeat(60)
+        val reps = "y".repeat(40)
+        val largest = (0 until SessionLogCodec.MaxEntries).map { index ->
+            SessionLog(
+                workoutId = "week1-monday",
+                epochDay = LocalDate.of(2025, 1, 1).toEpochDay() + index,
+                loggedSets = 99,
+                workoutTitle = "T".repeat(60),
+                exercises = List(SessionLogCodec.MaxExercises) {
+                    SessionExercise(name, 99, reps)
+                },
+            )
+        }
+        val json = ProfileExport.encode(profile, body, largest)
+        assertTrue(json.length <= BackupImport.MaxChars)
+        assertEquals(
+            largest.sortedByDescending { it.epochDay },
+            BackupImport.parse(json)?.sessions,
+        )
     }
 
     @Test
