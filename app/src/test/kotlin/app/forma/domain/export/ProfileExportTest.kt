@@ -19,7 +19,7 @@ class ProfileExportTest {
         goal = Goal.STRENGTH,
         experience = Experience.RETURNING,
         daysPerWeek = 4,
-        minutesPerSession = 35,
+        minutesPerSession = 40,
         createdAtEpochDay = LocalDate.of(2026, 11, 1).toEpochDay(),
     )
 
@@ -54,7 +54,7 @@ class ProfileExportTest {
         assertTrue(text.contains("\"goal\": \"STRENGTH\""))
         assertTrue(text.contains("\"experience\": \"RETURNING\""))
         assertTrue(text.contains("\"daysPerWeek\": 4"))
-        assertTrue(text.contains("\"minutesPerSession\": 35"))
+        assertTrue(text.contains("\"minutesPerSession\": 40"))
         assertTrue(text.contains("\"startedOn\": \"2026-11-01\""))
         assertTrue(text.contains("\"exportedOn\": \"2026-12-10\""))
     }

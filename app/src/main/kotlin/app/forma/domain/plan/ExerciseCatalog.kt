@@ -257,6 +257,13 @@ internal object ExerciseCatalog {
         "Feet flat, knees tracking out, lower under control.",
         requires = setOf(Equipment.GYM),
     )
+    val cablePullThrough = ExerciseSeed(
+        "cable_pull_through",
+        "Cable pull-through",
+        Movement.HINGE,
+        "Hinge at the hips, let the handle travel back, then stand tall.",
+        requires = setOf(Equipment.GYM),
+    )
 
     val all: List<ExerciseSeed> = listOf(
         bodyweightSquat,
@@ -295,5 +302,6 @@ internal object ExerciseCatalog {
         cableRow,
         latPulldown,
         legPress,
+        cablePullThrough,
     )
 }

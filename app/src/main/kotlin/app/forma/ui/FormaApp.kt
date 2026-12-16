@@ -6,19 +6,30 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,12 +46,14 @@ import app.forma.domain.export.BackupImport
 import app.forma.domain.export.ProfileExport
 import app.forma.domain.history.StreakCalculator
 import app.forma.domain.model.DayLog
+import app.forma.domain.model.MealEntry
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.domain.plan.PlanProgress
 import app.forma.ui.body.BodyScreen
 import app.forma.ui.components.AppTab
 import app.forma.ui.components.FormaDock
+import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.rememberToday
 import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
@@ -51,7 +65,9 @@ import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
 import app.forma.ui.you.YouScreen
+import app.forma.ui.theme.LocalFormaMotionEnabled
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,7 +89,17 @@ fun FormaApp(
     var bodyOpen by rememberSaveable { mutableStateOf(false) }
     var tabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val tab = runCatching { AppTab.valueOf(tabName) }.getOrDefault(AppTab.TODAY)
+    var removedMeal by remember { mutableStateOf<RemovedMeal?>(null) }
+    val motion = LocalFormaMotionEnabled.current
     val context = LocalContext.current
+
+    // Undo stays reachable for a few seconds, then quietly clears itself.
+    LaunchedEffect(removedMeal) {
+        if (removedMeal != null) {
+            delay(6_000L)
+            removedMeal = null
+        }
+    }
     val scope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -217,6 +243,7 @@ fun FormaApp(
                         onConfirm = {
                             eraseOpen = false
                             tabName = AppTab.TODAY.name
+                            removedMeal = null
                             viewModel.eraseEverything()
                         },
                     )
@@ -249,7 +276,21 @@ fun FormaApp(
                                 .weight(1f)
                                 .consumeWindowInsets(WindowInsets.navigationBars),
                         ) {
-                            when (tab) {
+                            AnimatedContent(
+                                targetState = tab,
+                                transitionSpec = {
+                                    if (!motion) {
+                                        fadeIn(snap()) togetherWith fadeOut(snap())
+                                    } else {
+                                        val forward = targetState.ordinal > initialState.ordinal
+                                        val direction = if (forward) 1 else -1
+                                        (slideInHorizontally(tween(220)) { it / 18 * direction } +
+                                            fadeIn(tween(180))) togetherWith
+                                            fadeOut(tween(120))
+                                    }
+                                },
+                                label = "tabContent",
+                            ) { currentTab -> when (currentTab) {
                                 AppTab.TODAY -> HomeScreen(
                                     profile = current.profile,
                                     plan = plan,
@@ -289,7 +330,11 @@ fun FormaApp(
                                     today = today,
                                     onAddMeal = { mealOpen = true },
                                     onRemoveMeal = { id ->
-                                        viewModel.removeMeal(today.toEpochDay(), id)
+                                        val meal = todayLog.meals.firstOrNull { it.id == id }
+                                        if (meal != null) {
+                                            viewModel.removeMeal(today.toEpochDay(), id)
+                                            removedMeal = RemovedMeal(today.toEpochDay(), meal)
+                                        }
                                     },
                                     onAddWater = { delta ->
                                         viewModel.addWater(today.toEpochDay(), delta)
@@ -317,6 +362,19 @@ fun FormaApp(
                                     },
                                     onErase = { eraseOpen = true },
                                 )
+                            } }
+                            if (removedMeal != null) {
+                                UndoMealBar(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                                    onUndo = {
+                                        removedMeal?.let { removed ->
+                                            viewModel.addMeal(removed.epochDay, removed.meal)
+                                        }
+                                        removedMeal = null
+                                    },
+                                )
                             }
                         }
                         FormaDock(
@@ -327,6 +385,37 @@ fun FormaApp(
                 }
             }
         }
+    }
+}
+
+private data class RemovedMeal(
+    val epochDay: Long,
+    val meal: MealEntry,
+)
+
+@Composable
+private fun UndoMealBar(
+    onUndo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.onBackground)
+            .padding(start = 18.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Meal removed",
+            color = colors.background,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        FormaTextButton(
+            text = "Undo",
+            onClick = onUndo,
+            color = colors.inversePrimary,
+        )
     }
 }
 

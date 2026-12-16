@@ -26,7 +26,7 @@ class BackupImportTest {
         goal = Goal.STRENGTH,
         experience = Experience.RETURNING,
         daysPerWeek = 4,
-        minutesPerSession = 35,
+        minutesPerSession = 40,
         createdAtEpochDay = LocalDate.of(2026, 11, 1).toEpochDay(),
     )
 
@@ -193,6 +193,27 @@ class BackupImportTest {
             }
         """.trimIndent()
         assertNull(BackupImport.parse(json))
+    }
+
+    @Test
+    fun `rejects a plan the interview could not have produced`() {
+        val base = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": %d,
+                "minutesPerSession": %d
+              }
+            }
+        """.trimIndent()
+        assertNull(BackupImport.parse(base.format(7, 25)))
+        assertNull(BackupImport.parse(base.format(1, 25)))
+        assertNull(BackupImport.parse(base.format(3, 35)))
+        assertNotNull(BackupImport.parse(base.format(3, 25)))
     }
 
     @Test

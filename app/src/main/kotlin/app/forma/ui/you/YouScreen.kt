@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.BodyStats
-import app.forma.domain.model.Equipment
 import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
@@ -38,7 +37,6 @@ import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.diary.HistorySection
-import app.forma.ui.subtitle
 import app.forma.ui.title
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

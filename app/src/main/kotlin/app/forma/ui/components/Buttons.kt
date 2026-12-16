@@ -1,6 +1,7 @@
 package app.forma.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.forma.ui.theme.LocalFormaMotionEnabled
 
 @Composable
 fun FormaPrimaryButton(
@@ -48,9 +50,14 @@ fun FormaPrimaryButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val motion = LocalFormaMotionEnabled.current
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.975f else 1f,
-        animationSpec = spring(stiffness = 700f, dampingRatio = 0.7f),
+        animationSpec = if (motion) {
+            spring(stiffness = 700f, dampingRatio = 1f)
+        } else {
+            snap()
+        },
         label = "buttonScale",
     )
     val haptics = LocalHapticFeedback.current

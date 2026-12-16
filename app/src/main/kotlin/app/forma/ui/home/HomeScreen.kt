@@ -46,6 +46,7 @@ import app.forma.ui.components.MotionFigure
 import app.forma.ui.components.TrainingWeekStrip
 import app.forma.ui.components.figurePose
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.rememberHour
 import app.forma.ui.components.rememberToday
 import app.forma.ui.label
 import app.forma.ui.shortLabel
@@ -54,7 +55,6 @@ import app.forma.ui.theme.Volt
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
@@ -78,6 +78,7 @@ fun HomeScreen(
     today: LocalDate = rememberToday(),
 ) {
     val colors = MaterialTheme.colorScheme
+    val hour = rememberHour()
     val weekIndex = PlanProgress.weekIndex(profile.createdAtEpochDay, today)
     val planComplete = PlanProgress.isComplete(profile.createdAtEpochDay, today)
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -134,7 +135,7 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(30.dp))
-            EditorialLabel(greeting(profile.name))
+            EditorialLabel(greeting(profile.name, hour))
             Spacer(Modifier.height(10.dp))
             Text(
                 text = plan.title,
@@ -521,8 +522,7 @@ private fun WeekRow(
     }
 }
 
-private fun greeting(name: String): String {
-    val hour = LocalTime.now().hour
+private fun greeting(name: String, hour: Int): String {
     val part = when {
         hour < 12 -> "Good morning"
         hour < 18 -> "Good afternoon"

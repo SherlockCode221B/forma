@@ -49,6 +49,7 @@ object BackupImport {
 
     private const val AppName = "Forma"
     private const val CurrentFormat = 1
+    private val PickerMinutes = setOf(15, 25, 40, 60)
 
     fun parse(text: String): RestoredBackup? {
         if (text.isBlank() || text.length > MaxChars) return null
@@ -77,8 +78,10 @@ object BackupImport {
     private fun Map<*, *>.toProfile(): UserProfile? {
         val goal = string("goal")?.toEnum<Goal>() ?: return null
         val experience = string("experience")?.toEnum<Experience>() ?: return null
-        val days = int("daysPerWeek")?.takeIf { it in 1..7 } ?: return null
-        val minutes = int("minutesPerSession")?.takeIf { it in 5..180 } ?: return null
+        // Only the values the interview can produce; anything else would show
+        // a schedule the rest of the app does not actually build.
+        val days = int("daysPerWeek")?.takeIf { it in 2..6 } ?: return null
+        val minutes = int("minutesPerSession")?.takeIf { it in PickerMinutes } ?: return null
         return UserProfile(
             name = string("name").orEmpty().trim().take(60),
             goal = goal,

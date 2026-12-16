@@ -3,6 +3,7 @@ package app.forma.ui.onboarding
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,7 +71,9 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.pressDown
 import app.forma.ui.subtitle
+import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.title
 import java.time.LocalDate
 
@@ -143,9 +146,10 @@ fun OnboardingScreen(
 
     BackHandler(onBack = ::goBack)
 
+    val motion = LocalFormaMotionEnabled.current
     val progress by animateFloatAsState(
         targetValue = (step + 1f) / (LastStep + 1f),
-        animationSpec = tween(durationMillis = 420),
+        animationSpec = if (motion) tween(durationMillis = 420) else snap(),
         label = "progress",
     )
 
@@ -202,7 +206,9 @@ fun OnboardingScreen(
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
-                    if (direction > 0) {
+                    if (!motion) {
+                        fadeIn(snap()) togetherWith fadeOut(snap())
+                    } else if (direction > 0) {
                         (slideInHorizontally { it / 4 } + fadeIn()) togetherWith
                             (slideOutHorizontally { -it / 4 } + fadeOut())
                     } else {
@@ -491,9 +497,11 @@ private fun ChoiceRow(
     val content = if (selected) colors.background else colors.onBackground
     val secondary = if (selected) colors.background.copy(alpha = 0.66f) else colors.onSurfaceVariant
 
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressDown(interactionSource)
             .clip(shape)
             .background(container)
             .border(
@@ -502,7 +510,7 @@ private fun ChoiceRow(
                 shape = shape,
             )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
             ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -568,9 +576,11 @@ private fun KitRow(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(18.dp)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressDown(interactionSource)
             .clip(shape)
             .background(if (selected) colors.onBackground else colors.background)
             .border(
@@ -579,7 +589,7 @@ private fun KitRow(
                 shape = shape,
             )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
             ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -697,9 +707,11 @@ private fun NumberCard(
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(18.dp)
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .height(height)
+            .pressDown(interactionSource)
             .clip(shape)
             .background(if (selected) colors.onBackground else colors.background)
             .border(
@@ -708,7 +720,7 @@ private fun NumberCard(
                 shape = shape,
             )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
             ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

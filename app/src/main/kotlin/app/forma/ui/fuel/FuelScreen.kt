@@ -3,6 +3,7 @@ package app.forma.ui.fuel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,8 @@ import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.holdRepeatClickable
+import app.forma.ui.components.pressDown
 import app.forma.ui.theme.Moss
 import app.forma.ui.theme.Signal
 import java.text.NumberFormat
@@ -433,19 +436,23 @@ private fun WaterButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(48.dp)
+            .holdRepeatClickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .clip(CircleShape)
             .border(
                 width = 1.dp,
                 color = colors.outline.copy(alpha = if (enabled) 0.55f else 0.2f),
                 shape = CircleShape,
             )
-            .clickable(enabled = enabled) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
@@ -511,11 +518,17 @@ private fun MealRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(48.dp)
+                .pressDown(interactionSource, pressedScale = 0.92f)
                 .clip(CircleShape)
-                .clickable(onClick = onRemove)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onRemove,
+                )
                 .semantics { contentDescription = "Remove ${meal.name}" },
             contentAlignment = Alignment.Center,
         ) {

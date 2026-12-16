@@ -226,6 +226,42 @@ class PlanGeneratorTest {
     }
 
     @Test
+    fun `equipment shapes every training goal`() {
+        val dumbbellIds = ExerciseCatalog.all
+            .filter { Equipment.DUMBBELLS in it.requires }
+            .map { it.id }
+            .toSet()
+        listOf(Goal.STRENGTH, Goal.FAT_LOSS, Goal.ENERGY).forEach { goal ->
+            val plan = generator.generate(
+                profile(days = 4, minutes = 40, goal = goal)
+                    .copy(equipment = setOf(Equipment.DUMBBELLS)),
+            )
+            assertTrue(
+                "$goal ignored the dumbbells",
+                plan.workouts.flatMap { it.exercises }.any { it.id in dumbbellIds },
+            )
+        }
+    }
+
+    @Test
+    fun `a gym-only room never schedules dumbbell work`() {
+        val dumbbellIds = ExerciseCatalog.all
+            .filter { Equipment.DUMBBELLS in it.requires }
+            .map { it.id }
+            .toSet()
+        // A gym without dumbbells selected still gets its own cable and machine work.
+        val plan = generator.generate(
+            profile(days = 4, minutes = 40, goal = Goal.STRENGTH)
+                .copy(equipment = setOf(Equipment.GYM)),
+        )
+        val scheduled = plan.workouts.flatMap { it.exercises }
+        assertTrue(
+            scheduled.any { ExerciseCatalog.cablePullThrough.id == it.id },
+        )
+        assertTrue(scheduled.none { it.id in dumbbellIds })
+    }
+
+    @Test
     fun `warm ups never repeat a working movement`() {
         Goal.entries.forEach { goal ->
             Experience.entries.forEach { experience ->

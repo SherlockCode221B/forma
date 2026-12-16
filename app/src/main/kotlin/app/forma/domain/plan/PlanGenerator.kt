@@ -197,8 +197,8 @@ class PlanGenerator {
 
             Goal.FAT_LOSS -> listOf(
                 listOf(
-                    ExerciseCatalog.bodyweightSquat,
-                    ExerciseCatalog.pushUp,
+                    squat,
+                    push,
                     ExerciseCatalog.reverseLunge,
                     cardio,
                     ExerciseCatalog.plank,
@@ -206,15 +206,15 @@ class PlanGenerator {
                 ),
                 listOf(
                     burst,
-                    ExerciseCatalog.inclinePushUp,
+                    push,
                     pull,
-                    ExerciseCatalog.gluteBridge,
+                    hinge,
                     cardio,
                     ExerciseCatalog.deadBug,
                 ),
                 listOf(
                     ExerciseCatalog.reverseLunge,
-                    ExerciseCatalog.pushUp,
+                    push,
                     ExerciseCatalog.calfRaise,
                     ExerciseCatalog.bearPlank,
                     burst,
@@ -224,17 +224,17 @@ class PlanGenerator {
 
             Goal.ENERGY -> listOf(
                 listOf(
-                    ExerciseCatalog.bodyweightSquat,
-                    ExerciseCatalog.inclinePushUp,
+                    squat,
+                    push,
                     pull,
-                    ExerciseCatalog.gluteBridge,
+                    hinge,
                     ExerciseCatalog.deadBug,
                     burst,
                 ),
                 listOf(
                     ExerciseCatalog.reverseLunge,
-                    ExerciseCatalog.pushUp,
-                    ExerciseCatalog.singleLegHinge,
+                    push,
+                    hinge,
                     ExerciseCatalog.plank,
                     cardio,
                     ExerciseCatalog.catCow,
@@ -242,7 +242,7 @@ class PlanGenerator {
                 listOf(
                     ExerciseCatalog.calfRaise,
                     ExerciseCatalog.pikePushUp,
-                    ExerciseCatalog.goodMorning,
+                    hinge,
                     ExerciseCatalog.bearPlank,
                     burst,
                     ExerciseCatalog.deepSquatHold,
@@ -264,8 +264,8 @@ class PlanGenerator {
     }
 
     private fun hingeSeed(profile: UserProfile): ExerciseSeed = when {
-        Equipment.GYM in profile.equipment -> ExerciseCatalog.dumbbellRdl
         Equipment.DUMBBELLS in profile.equipment -> ExerciseCatalog.dumbbellRdl
+        Equipment.GYM in profile.equipment -> ExerciseCatalog.cablePullThrough
         else -> ExerciseCatalog.gluteBridge
     }
 

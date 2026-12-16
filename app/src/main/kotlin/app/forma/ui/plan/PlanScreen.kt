@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.UserProfile
@@ -152,7 +153,7 @@ fun PlanScreen(
             EditorialLabel("Built around you")
             Spacer(Modifier.height(8.dp))
             SetupRow("KIT", kitLabel(profile))
-            SetupRow("NOISE", if (profile.noise.name == "QUIET") "Quiet floor" else "Some noise fine")
+            SetupRow("NOISE", if (profile.noise == NoiseTolerance.QUIET) "Quiet floor" else "Some noise fine")
             SetupRow("EXPERIENCE", profile.experience.name.lowercase().replaceFirstChar { it.uppercase() })
             SetupRow("WEEK", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
             Spacer(Modifier.height(18.dp))

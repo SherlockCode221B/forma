@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.holdRepeatClickable
+import app.forma.ui.components.pressDown
 import java.util.Locale
 
 /**
@@ -184,10 +188,14 @@ private fun StepButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(48.dp)
-            .clickable(enabled = enabled) {
+            .holdRepeatClickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+            ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
@@ -223,9 +231,11 @@ private fun SexChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(52.dp)
+            .pressDown(interactionSource)
             .clip(CircleShape)
             .background(if (selected) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
             .border(
@@ -233,7 +243,10 @@ private fun SexChip(
                 color = if (selected) colors.primary else colors.outline.copy(alpha = 0.55f),
                 shape = CircleShape,
             )
-            .clickable {
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+            ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }

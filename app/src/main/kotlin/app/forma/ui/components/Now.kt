@@ -3,10 +3,12 @@ package app.forma.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.delay
 
 /**
@@ -27,4 +29,22 @@ fun rememberToday(): LocalDate {
     }
 
     return today
+}
+
+/**
+ * The current hour of day, rechecked on the same half-minute beat as
+ * [rememberToday] so a greeting does not freeze on "Good morning" all evening.
+ */
+@Composable
+fun rememberHour(): Int {
+    var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            hour = LocalTime.now().hour
+        }
+    }
+
+    return hour
 }
