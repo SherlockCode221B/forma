@@ -2,6 +2,7 @@ package app.forma.ui.you
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.pressDown
 import app.forma.ui.diary.HistorySection
 import app.forma.ui.title
 import java.time.LocalDate
@@ -259,12 +261,18 @@ private fun OutlineAction(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(48.dp)
+            .pressDown(interactionSource)
             .clip(CircleShape)
             .background(colors.surfaceVariant.copy(alpha = 0.45f))
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -283,10 +291,16 @@ private fun SettingsRow(
     destructive: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .pressDown(interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

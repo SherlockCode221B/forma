@@ -3,6 +3,7 @@ package app.forma.ui.home
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import app.forma.ui.components.MotionFigure
 import app.forma.ui.components.TrainingWeekStrip
 import app.forma.ui.components.figurePose
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.pressDown
 import app.forma.ui.components.rememberHour
 import app.forma.ui.components.rememberToday
 import app.forma.ui.label
@@ -486,10 +488,16 @@ private fun WeekRow(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .pressDown(interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

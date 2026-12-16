@@ -2,6 +2,7 @@ package app.forma.ui.diary
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,7 @@ import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.pressDown
 import app.forma.ui.label
 import java.time.LocalDate
 import java.time.YearMonth
@@ -194,11 +196,17 @@ private fun DiaryRow(
     onToggle: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressDown(interactionSource, pressedScale = 0.985f)
             .testTag("diary-entry")
-            .clickable(onClick = onToggle)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onToggle,
+            )
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 stateDescription = if (expanded) "Expanded" else "Collapsed"

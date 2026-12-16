@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +109,10 @@ fun OnboardingScreen(
         mutableIntStateOf((initialBody?.age ?: 30).coerceIn(BodyStats.Age))
     }
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
+    var submitting by remember { mutableStateOf(false) }
+    var advancing by remember { mutableStateOf(false) }
+    // Cleared once the new step has composed, so a double tap cannot skip a question.
+    LaunchedEffect(step) { advancing = false }
 
     val goal = goalName?.let { runCatching { Goal.valueOf(it) }.getOrNull() }
     val experience = experienceName?.let { runCatching { Experience.valueOf(it) }.getOrNull() }
@@ -393,11 +398,12 @@ fun OnboardingScreen(
 
         FormaPrimaryButton(
             text = if (step == LastStep) "Create my plan" else "Continue",
-            enabled = canContinue,
+            enabled = canContinue && !submitting,
             onClick = {
                 if (step == LastStep) {
                     val chosenSex = sex
-                    if (chosenSex != null) {
+                    if (chosenSex != null && !submitting) {
+                        submitting = true
                         val profile = UserProfile(
                             name = name.trim(),
                             goal = goal ?: Goal.STRENGTH,
@@ -419,7 +425,8 @@ fun OnboardingScreen(
                             ),
                         )
                     }
-                } else {
+                } else if (!advancing) {
+                    advancing = true
                     direction = 1
                     step += 1
                 }

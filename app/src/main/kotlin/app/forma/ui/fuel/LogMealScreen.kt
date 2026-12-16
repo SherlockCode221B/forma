@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +52,7 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.pressDown
 import kotlin.random.Random
 
 private val MealKinds = listOf("Breakfast", "Lunch", "Dinner", "Snack")
@@ -70,9 +73,10 @@ fun LogMealScreen(
     var proteinText by rememberSaveable { mutableStateOf("") }
     var carbsText by rememberSaveable { mutableStateOf("") }
     var fatText by rememberSaveable { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
 
     val kcal = kcalText.toIntOrNull()?.coerceIn(0, DayLog.MaxMealCalories) ?: 0
-    val canSave = kcal > 0
+    val canSave = kcal > 0 && !saved
 
     fun bump(amount: Int) {
         val next = (kcal + amount).coerceIn(0, DayLog.MaxMealCalories)
@@ -250,6 +254,7 @@ fun LogMealScreen(
             enabled = canSave,
             onClick = {
                 if (canSave) {
+                    saved = true
                     val finalName = name.trim().take(DayLog.MaxNameLength)
                         .ifBlank { MealKinds[kind] }
                     onSave(
@@ -281,9 +286,11 @@ private fun KindChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(48.dp)
+            .pressDown(interactionSource)
             .clip(CircleShape)
             .background(if (selected) colors.onBackground else colors.background)
             .border(
@@ -291,7 +298,10 @@ private fun KindChip(
                 color = if (selected) colors.onBackground else colors.outline.copy(alpha = 0.5f),
                 shape = CircleShape,
             )
-            .clickable {
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+            ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             },
@@ -314,12 +324,18 @@ private fun QuickChip(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .height(42.dp)
+            .height(48.dp)
+            .pressDown(interactionSource)
             .clip(CircleShape)
             .border(1.dp, colors.outline.copy(alpha = 0.45f), CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(

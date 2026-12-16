@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forma.domain.export.RestoredBackup
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.DayLog
@@ -37,9 +38,11 @@ import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.ExerciseDetailScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
+import app.forma.ui.you.RestoreConfirmScreen
 import app.forma.ui.you.YouScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDate
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -440,6 +443,29 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun restoreConfirmScreen() {
+        val today = LocalDate.now().toEpochDay()
+        capture("restore-confirm") {
+            RestoreConfirmScreen(
+                backup = RestoredBackup(
+                    profile = profile.copy(name = "Sam", equipment = setOf(app.forma.domain.model.Equipment.DUMBBELLS)),
+                    body = sampleBody,
+                    sessions = sampleSessions(),
+                    days = listOf(
+                        DayLog(
+                            epochDay = today,
+                            meals = listOf(MealEntry(1L, "Porridge", 380, 14, 58, 9)),
+                            waterMl = 1_000,
+                        ),
+                    ),
+                ),
+                onCancel = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @Test
     fun you() {
         capture(
             "you",
@@ -650,6 +676,36 @@ class ScreenScreenshotTest {
         composeRule.onNodeWithText("SET 1").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Finish session").assertIsEnabled()
+    }
+
+    @Test
+    fun exitDuringSessionAsksBeforeDiscarding() {
+        var exits = 0
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                WorkoutScreen(
+                    workout = plan.workouts.first(),
+                    onExit = { exits += 1 },
+                    onFinished = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Start set one").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("SET 1").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Exit").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Leave this session?").assertExists()
+        composeRule.onNodeWithText("Keep going").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, exits)
+        composeRule.onNodeWithText("Exit").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard session").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, exits)
     }
 
     @Test

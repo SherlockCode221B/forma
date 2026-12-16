@@ -63,6 +63,7 @@ fun BodyScreen(
         mutableIntStateOf((saved?.age ?: 30).coerceIn(BodyStats.Age))
     }
     var sexName by rememberSaveable { mutableStateOf(saved?.sex?.name) }
+    var savedOnce by remember { mutableStateOf(false) }
     val sex = sexName?.let { value ->
         runCatching { BiologicalSex.valueOf(value) }.getOrNull()
     }
@@ -153,10 +154,11 @@ fun BodyScreen(
 
         FormaPrimaryButton(
             text = "Save targets",
-            enabled = sex != null,
+            enabled = sex != null && !savedOnce,
             onClick = {
                 val chosen = sex
-                if (chosen != null) {
+                if (chosen != null && !savedOnce) {
+                    savedOnce = true
                     onSave(BodyStats(heightCm = height, weightKg = weight, age = age, sex = chosen))
                 }
             },

@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forma.data.ProfileStore
-import app.forma.domain.export.BackupImport
+import app.forma.domain.export.RestoredBackup
 import app.forma.domain.model.BodyStats
 import app.forma.domain.model.DayLog
 import app.forma.domain.model.MealEntry
@@ -16,13 +16,11 @@ import app.forma.domain.model.Workout
 import app.forma.domain.model.snapshotExercises
 import app.forma.domain.plan.PlanProgress
 import java.time.LocalDate
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 sealed interface ProfileState {
     data object Loading : ProfileState
@@ -155,18 +153,13 @@ class FormaViewModel(
     }
 
     /**
-     * Restores a parsed backup and reports whether the file was a usable Forma
-     * backup. The callback runs on the main thread.
+     * Applies a backup the user has already seen and confirmed. The callback
+     * runs on the main thread once the replacement has been written.
      */
-    fun restoreBackup(json: String, onResult: (Boolean) -> Unit) {
+    fun restoreBackup(backup: RestoredBackup, onRestored: () -> Unit) {
         viewModelScope.launch {
-            val backup = withContext(Dispatchers.Default) { BackupImport.parse(json) }
-            if (backup == null) {
-                onResult(false)
-            } else {
-                profileStore.restore(backup)
-                onResult(true)
-            }
+            profileStore.restore(backup)
+            onRestored()
         }
     }
 }

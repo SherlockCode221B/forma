@@ -1,5 +1,8 @@
 package app.forma.ui.fuel
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,7 @@ import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.components.holdRepeatClickable
 import app.forma.ui.components.pressDown
+import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.theme.Moss
 import app.forma.ui.theme.Signal
 import java.text.NumberFormat
@@ -245,12 +250,18 @@ private fun CalorieCard(
     val remaining = target - consumed
     val progress = if (target <= 0) 0f else (consumed.toFloat() / target).coerceIn(0f, 1f)
     val format = remember { NumberFormat.getIntegerInstance(Locale.US) }
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .pressDown(interactionSource, pressedScale = 0.985f)
             .clip(RoundedCornerShape(24.dp))
             .background(colors.onBackground)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(20.dp),
     ) {
         Row(
@@ -307,12 +318,18 @@ private fun CalorieCard(
 @Composable
 private fun FuelSetupCard(onOpenBody: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .pressDown(interactionSource, pressedScale = 0.985f)
             .clip(RoundedCornerShape(22.dp))
             .background(colors.surfaceVariant.copy(alpha = 0.55f))
-            .clickable(onClick = onOpenBody)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onOpenBody,
+            )
             .padding(20.dp),
     ) {
         Text(
@@ -467,12 +484,18 @@ private fun WaterButton(
 @Composable
 private fun EmptyMeals(onAddMeal: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .pressDown(interactionSource, pressedScale = 0.985f)
             .clip(RoundedCornerShape(18.dp))
             .background(colors.surfaceVariant.copy(alpha = 0.35f))
-            .clickable(onClick = onAddMeal)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onAddMeal,
+            )
             .padding(16.dp),
     ) {
         Text(
@@ -547,6 +570,16 @@ private fun Meter(
     track: Color,
     fill: Color,
 ) {
+    val motion = LocalFormaMotionEnabled.current
+    val animated by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = if (motion) {
+            spring(dampingRatio = 1f, stiffness = 220f)
+        } else {
+            snap()
+        },
+        label = "meter",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -556,7 +589,7 @@ private fun Meter(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .fillMaxWidth(animated)
                 .height(6.dp)
                 .clip(CircleShape)
                 .background(fill),

@@ -1,9 +1,14 @@
 package app.forma.ui.workout
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,13 +51,16 @@ import app.forma.domain.model.Movement
 import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FormaConfirmDialog
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MovementPlate
 import app.forma.ui.components.figurePose
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.components.pressDown
 import app.forma.ui.label
+import app.forma.ui.theme.LocalFormaMotionEnabled
 import app.forma.ui.theme.Signal
 import kotlinx.coroutines.delay
 
@@ -74,6 +83,7 @@ fun WorkoutScreen(
         mutableStateOf(workout.warmUp.isNotEmpty())
     }
     var warmUpGuide by rememberSaveable(workout.id) { mutableStateOf<Int?>(null) }
+    var confirmExit by rememberSaveable(workout.id) { mutableStateOf(false) }
     val exercise = workout.exercises[index.coerceIn(workout.exercises.indices)]
     val logged = loggedSets.getOrElse(index) { 0 }
     val isLast = index == workout.exercises.lastIndex
@@ -116,7 +126,15 @@ fun WorkoutScreen(
         }
     }
 
-    BackHandler(enabled = guideIndex == null && warmUpGuide == null, onBack = onExit)
+    fun requestExit() {
+        if (totalLogged > 0) {
+            confirmExit = true
+        } else {
+            onExit()
+        }
+    }
+
+    BackHandler(enabled = guideIndex == null && warmUpGuide == null, onBack = ::requestExit)
 
     val guide = guideIndex?.let { workout.exercises.getOrNull(it) }
     if (guide != null) {
@@ -178,7 +196,7 @@ fun WorkoutScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FormaTextButton(text = "Exit", onClick = onExit)
+            FormaTextButton(text = "Exit", onClick = ::requestExit)
             EditorialLabel("${index + 1} / ${workout.exercises.size} movements")
         }
 
@@ -318,11 +336,16 @@ fun WorkoutScreen(
             EditorialRule()
             Spacer(Modifier.height(14.dp))
             workout.exercises.forEachIndexed { dotIndex, item ->
+                val interactionSource = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pressDown(interactionSource, pressedScale = 0.985f)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                        ) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             guideIndex = dotIndex
                         }
@@ -382,6 +405,23 @@ fun WorkoutScreen(
             },
         )
         Spacer(Modifier.height(14.dp))
+    }
+
+    if (confirmExit) {
+        FormaConfirmDialog(
+            label = "Leave session",
+            title = "Leave this session?",
+            body = "You have $totalLogged logged set${if (totalLogged == 1) "" else "s"}. " +
+                "Leaving now discards them — nothing is saved until you finish.",
+            confirmLabel = "Discard session",
+            dismissLabel = "Keep going",
+            destructive = true,
+            onConfirm = {
+                confirmExit = false
+                onExit()
+            },
+            onDismiss = { confirmExit = false },
+        )
     }
 }
 
@@ -479,10 +519,16 @@ private fun WarmUpRow(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .pressDown(interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -520,6 +566,12 @@ private fun RestPanel(
     onSkip: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val motion = LocalFormaMotionEnabled.current
+    val fraction by animateFloatAsState(
+        targetValue = if (total <= 0) 0f else (remaining.toFloat() / total).coerceIn(0f, 1f),
+        animationSpec = if (motion) tween(durationMillis = 950, easing = LinearEasing) else snap(),
+        label = "restRemaining",
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -562,7 +614,7 @@ private fun RestPanel(
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth((remaining.toFloat() / total).coerceIn(0f, 1f))
+                    .fillMaxWidth(fraction)
                     .height(3.dp)
                     .background(colors.primary),
             )
@@ -593,9 +645,11 @@ private fun SetChip(
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .height(46.dp)
+            .height(48.dp)
+            .pressDown(interactionSource, pressedScale = 0.95f)
             .clip(shape)
             .background(if (done) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
             .border(
@@ -603,7 +657,10 @@ private fun SetChip(
                 color = if (done) colors.primary else colors.outline.copy(alpha = 0.6f),
                 shape = shape,
             )
-            .clickable {
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+            ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }

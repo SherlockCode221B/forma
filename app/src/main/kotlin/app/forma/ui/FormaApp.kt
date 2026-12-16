@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forma.domain.export.BackupImport
+import app.forma.domain.export.RestoredBackup
 import app.forma.domain.export.ProfileExport
 import app.forma.domain.history.StreakCalculator
 import app.forma.domain.model.DayLog
@@ -64,6 +65,7 @@ import app.forma.ui.plan.PlanScreen
 import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
+import app.forma.ui.you.RestoreConfirmScreen
 import app.forma.ui.you.YouScreen
 import app.forma.ui.theme.LocalFormaMotionEnabled
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +92,7 @@ fun FormaApp(
     var tabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val tab = runCatching { AppTab.valueOf(tabName) }.getOrDefault(AppTab.TODAY)
     var removedMeal by remember { mutableStateOf<RemovedMeal?>(null) }
+    var pendingRestore by remember { mutableStateOf<RestoredBackup?>(null) }
     val motion = LocalFormaMotionEnabled.current
     val context = LocalContext.current
 
@@ -126,13 +129,15 @@ fun FormaApp(
                 if (text == null) {
                     Toast.makeText(context, "Could not read that file", Toast.LENGTH_SHORT).show()
                 } else {
-                    viewModel.restoreBackup(text) { restored ->
-                        val message = if (restored) {
-                            "Backup restored"
-                        } else {
-                            "That file is not a Forma backup"
-                        }
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    val parsed = withContext(Dispatchers.Default) { BackupImport.parse(text) }
+                    if (parsed == null) {
+                        Toast.makeText(
+                            context,
+                            "That file is not a Forma backup",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else {
+                        pendingRestore = parsed
                     }
                 }
             }
@@ -384,6 +389,22 @@ fun FormaApp(
                     }
                 }
             }
+        }
+
+        pendingRestore?.let { backup ->
+            RestoreConfirmScreen(
+                backup = backup,
+                onCancel = { pendingRestore = null },
+                onConfirm = {
+                    pendingRestore = null
+                    interviewOpen = false
+                    removedMeal = null
+                    tabName = AppTab.TODAY.name
+                    viewModel.restoreBackup(backup) {
+                        Toast.makeText(context, "Backup restored", Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
         }
     }
 }
