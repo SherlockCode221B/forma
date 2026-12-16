@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -42,6 +43,8 @@ import app.forma.ui.you.RestoreConfirmScreen
 import app.forma.ui.you.YouScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -567,6 +570,200 @@ class ScreenScreenshotTest {
                 onClose = {},
             )
         }
+    }
+
+    @Test
+    fun homeMarksEveryWorkoutFinishedToday() {
+        val today = LocalDate.now().toEpochDay()
+        val first = plan.workouts[0]
+        val second = plan.workouts[1]
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                HomeScreen(
+                    profile = profile,
+                    plan = plan,
+                    sessions = listOf(
+                        SessionLog(first.id, today, 9),
+                        SessionLog(second.id, today, 8),
+                    ),
+                    lastSession = SessionLog(second.id, today, 8),
+                    onStartWorkout = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        // Today's TRAIN cell plus both kept rows in the week list.
+        assertEquals(3, composeRule.onAllNodesWithText("KEPT").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun restoreConfirmReplacesOnlyOnce() {
+        var confirms = 0
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                RestoreConfirmScreen(
+                    backup = RestoredBackup(
+                        profile = profile,
+                        body = sampleBody,
+                        sessions = emptyList(),
+                    ),
+                    onCancel = {},
+                    onConfirm = { confirms += 1 },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Replace with this backup").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, confirms)
+        composeRule.onNodeWithText("Replace with this backup").assertIsNotEnabled()
+    }
+
+    @Test
+    fun youKeepsEarliestTrainingMonthAcrossRenewal() {
+        val monthsAgo = LocalDate.now().minusMonths(3)
+        val expected = monthsAgo.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                YouScreen(
+                    profile = profile,
+                    plan = plan,
+                    sessions = listOf(
+                        SessionLog(plan.workouts.first().id, monthsAgo.toEpochDay(), 9),
+                    ),
+                    body = sampleBody,
+                    streak = 1,
+                    onEditProfile = {},
+                    onOpenBody = {},
+                    onExport = {},
+                    onRestore = {},
+                    onErase = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Training since $expected · everything on this phone")
+            .assertExists()
+    }
+
+    @Test
+    fun historyLabelsWeekdaysOnEveryMonth() {
+        val today = LocalDate.now()
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                DiaryScreen(
+                    plan = plan,
+                    sessions = listOf(
+                        SessionLog(plan.workouts[0].id, today.toEpochDay(), 9),
+                        SessionLog(plan.workouts[0].id, today.minusMonths(2).toEpochDay(), 8),
+                    ),
+                    onExport = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(2, composeRule.onAllNodesWithText("M").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun onboardingEditUsesSaveChangesLabel() {
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                OnboardingScreen(
+                    onComplete = { _, _ -> },
+                    onBack = {},
+                    initial = profile,
+                    initialBody = sampleBody,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        repeat(7) { continueStep() }
+        composeRule.onNodeWithText("Save changes").assertExists()
+        composeRule.onNodeWithText("Create my plan").assertDoesNotExist()
+    }
+
+    @Test
+    fun onboardingEditAsksBeforeDiscardingChanges() {
+        var backs = 0
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                OnboardingScreen(
+                    onComplete = { _, _ -> },
+                    onBack = { backs += 1 },
+                    initial = profile,
+                    initialBody = sampleBody,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Move better").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Back").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard your changes?").assertExists()
+        composeRule.onNodeWithText("Keep editing").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, backs)
+        composeRule.onNodeWithText("Back").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun logMealAsksBeforeDiscardingTypedMeal() {
+        var closes = 0
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                LogMealScreen(onSave = {}, onClose = { closes += 1 })
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Toast")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard this meal?").assertExists()
+        composeRule.onNodeWithText("Keep editing").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, closes)
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, closes)
+    }
+
+    @Test
+    fun bodyAsksBeforeDiscardingChanges() {
+        var closes = 0
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                BodyScreen(
+                    profile = profile,
+                    saved = sampleBody,
+                    onSave = {},
+                    onClose = { closes += 1 },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("MALE").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard your changes?").assertExists()
+        composeRule.onNodeWithText("Keep editing").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, closes)
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, closes)
     }
 
     @Test

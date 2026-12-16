@@ -45,12 +45,13 @@ fun SessionCompleteScreen(
     loggedSets: Int,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    epochDay: Long = LocalDate.now().toEpochDay(),
 ) {
     BackHandler(onBack = onDone)
     val colors = MaterialTheme.colorScheme
     val totalSets = workout.exercises.sumOf { it.sets }
-    val date = remember {
-        LocalDate.now()
+    val date = remember(epochDay) {
+        LocalDate.ofEpochDay(epochDay)
             .format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
             .uppercase(Locale.ENGLISH)
     }

@@ -66,6 +66,14 @@ val Equipment.subtitle: String
         Equipment.GYM -> "Machines, cables, and free weights."
     }
 
+/** One consistent kit summary for every screen that shows the setup. */
+val Set<Equipment>.kitLabel: String
+    get() = if (isEmpty()) {
+        "Bodyweight"
+    } else {
+        sortedBy { it.ordinal }.joinToString(" + ") { it.title }
+    }
+
 val NoiseTolerance.title: String
     get() = when (this) {
         NoiseTolerance.QUIET -> "Keep it quiet"

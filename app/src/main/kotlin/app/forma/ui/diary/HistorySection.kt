@@ -115,7 +115,6 @@ fun HistorySection(
                     MonthHeader(
                         title = month,
                         grid = MonthGrids.build(YearMonth.from(date), keptEpochDays),
-                        showWeekdays = previousMonth.isEmpty(),
                     )
                     Spacer(Modifier.height(6.dp))
                     previousMonth = month
@@ -376,7 +375,6 @@ private fun EmptyDiary() {
 private fun MonthHeader(
     title: String,
     grid: MonthGrid,
-    showWeekdays: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -393,31 +391,27 @@ private fun MonthHeader(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        MonthMarks(grid = grid, showWeekdays = showWeekdays)
+        MonthMarks(grid = grid)
     }
 }
 
 @Composable
-private fun MonthMarks(
-    grid: MonthGrid,
-    showWeekdays: Boolean,
-) {
+private fun MonthMarks(grid: MonthGrid) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showWeekdays) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                WeekdayInitials.forEach { initial ->
-                    Box(
-                        modifier = Modifier.size(12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = initial,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.7f),
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+        // Every month grid is its own calendar, so every month gets day labels.
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            WeekdayInitials.forEach { initial ->
+                Box(
+                    modifier = Modifier.size(12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = initial,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }

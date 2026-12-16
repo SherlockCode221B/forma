@@ -34,10 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,6 +52,7 @@ import app.forma.domain.model.DayLog
 import app.forma.domain.model.MealEntry
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FormaConfirmDialog
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
@@ -63,7 +68,6 @@ fun LogMealScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
 
@@ -73,10 +77,21 @@ fun LogMealScreen(
     var proteinText by rememberSaveable { mutableStateOf("") }
     var carbsText by rememberSaveable { mutableStateOf("") }
     var fatText by rememberSaveable { mutableStateOf("") }
-    var saved by remember { mutableStateOf(false) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    var discardOpen by rememberSaveable { mutableStateOf(false) }
 
     val kcal = kcalText.toIntOrNull()?.coerceIn(0, DayLog.MaxMealCalories) ?: 0
     val canSave = kcal > 0 && !saved
+    val dirty = !saved && (
+        name.isNotBlank() || kcalText.isNotBlank() || proteinText.isNotBlank() ||
+            carbsText.isNotBlank() || fatText.isNotBlank()
+        )
+
+    fun requestClose() {
+        if (dirty) discardOpen = true else onClose()
+    }
+
+    BackHandler(onBack = ::requestClose)
 
     fun bump(amount: Int) {
         val next = (kcal + amount).coerceIn(0, DayLog.MaxMealCalories)
@@ -98,7 +113,7 @@ fun LogMealScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FormaWordmark()
-            FormaTextButton(text = "Close", onClick = onClose)
+            FormaTextButton(text = "Close", onClick = ::requestClose)
         }
 
         Column(
@@ -154,6 +169,9 @@ fun LogMealScreen(
                 textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onBackground),
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                ),
             )
             Spacer(Modifier.height(6.dp))
             EditorialRule()
@@ -236,6 +254,7 @@ fun LogMealScreen(
                     label = "FAT",
                     value = fatText,
                     onValueChange = { fatText = it },
+                    imeAction = ImeAction.Done,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -253,7 +272,7 @@ fun LogMealScreen(
             text = "Add to today",
             enabled = canSave,
             onClick = {
-                if (canSave) {
+                if (!saved && kcal > 0) {
                     saved = true
                     val finalName = name.trim().take(DayLog.MaxNameLength)
                         .ifBlank { MealKinds[kind] }
@@ -274,6 +293,22 @@ fun LogMealScreen(
             },
         )
         Spacer(Modifier.height(14.dp))
+    }
+
+    if (discardOpen) {
+        FormaConfirmDialog(
+            label = "Unsaved meal",
+            title = "Discard this meal?",
+            body = "The calories and macros you typed will be lost.",
+            confirmLabel = "Discard",
+            dismissLabel = "Keep editing",
+            onConfirm = {
+                discardOpen = false
+                onClose()
+            },
+            onDismiss = { discardOpen = false },
+            destructive = true,
+        )
     }
 }
 
@@ -301,10 +336,12 @@ private fun KindChip(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.RadioButton,
             ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
-            },
+            }
+            .semantics { this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -334,6 +371,7 @@ private fun QuickChip(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -352,8 +390,10 @@ private fun MacroField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Next,
 ) {
     val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
     Column(modifier = modifier) {
         Text(
             text = label,
@@ -379,7 +419,11 @@ private fun MacroField(
             cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next,
+                imeAction = imeAction,
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                onDone = { focusManager.clearFocus() },
             ),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.Center) {

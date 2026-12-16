@@ -19,6 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +38,7 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.kitLabel
 import app.forma.ui.title
 
 /**
@@ -47,7 +52,9 @@ fun RestoreConfirmScreen(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onCancel)
+    // One confirmation per screen instance; a fast double tap cannot restore twice.
+    var confirmed by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = !confirmed, onBack = onCancel)
     val colors = MaterialTheme.colorScheme
     val trackedDays = backup.days.count { it.meals.isNotEmpty() || it.waterMl > 0 }
     val meals = backup.days.sumOf { it.meals.size }
@@ -67,7 +74,7 @@ fun RestoreConfirmScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FormaWordmark()
-            FormaTextButton(text = "Keep mine", onClick = onCancel)
+            FormaTextButton(text = "Keep mine", enabled = !confirmed, onClick = onCancel)
         }
 
         Column(
@@ -118,18 +125,7 @@ fun RestoreConfirmScreen(
                 "WEEK",
                 "${backup.profile.daysPerWeek} days · ${backup.profile.minutesPerSession} min",
             )
-            RestoreRow(
-                "KIT",
-                if (backup.profile.equipment.isEmpty()) {
-                    "Bodyweight"
-                } else {
-                    backup.profile.equipment
-                        .sortedBy { it.ordinal }
-                        .joinToString(" + ") { equipment ->
-                            equipment.name.lowercase().replaceFirstChar { it.uppercase() }
-                        }
-                },
-            )
+            RestoreRow("KIT", backup.profile.equipment.kitLabel)
             RestoreRow(
                 "SESSIONS",
                 "${backup.sessions.size} kept",
@@ -161,11 +157,21 @@ fun RestoreConfirmScreen(
             Spacer(Modifier.height(24.dp))
         }
 
-        FormaPrimaryButton(text = "Keep my data", onClick = onCancel)
+        FormaPrimaryButton(
+            text = "Keep my data",
+            enabled = !confirmed,
+            onClick = onCancel,
+        )
         Spacer(Modifier.height(6.dp))
         FormaTextButton(
             text = "Replace with this backup",
-            onClick = onConfirm,
+            enabled = !confirmed,
+            onClick = {
+                if (!confirmed) {
+                    confirmed = true
+                    onConfirm()
+                }
+            },
             color = colors.primary,
             modifier = Modifier.fillMaxWidth(),
         )

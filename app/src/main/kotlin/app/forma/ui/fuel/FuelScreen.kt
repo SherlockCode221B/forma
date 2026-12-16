@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -260,6 +261,7 @@ private fun CalorieCard(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(20.dp),
@@ -328,6 +330,7 @@ private fun FuelSetupCard(onOpenBody: () -> Unit) {
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onOpenBody,
             )
             .padding(20.dp),
@@ -494,6 +497,7 @@ private fun EmptyMeals(onAddMeal: () -> Unit) {
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onAddMeal,
             )
             .padding(16.dp),
@@ -550,6 +554,7 @@ private fun MealRow(
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
+                    role = Role.Button,
                     onClick = onRemove,
                 )
                 .semantics { contentDescription = "Remove ${meal.name}" },

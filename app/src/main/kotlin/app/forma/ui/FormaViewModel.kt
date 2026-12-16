@@ -101,13 +101,17 @@ class FormaViewModel(
         }
     }
 
-    fun recordSession(workout: Workout, loggedSets: Int) {
+    fun recordSession(
+        workout: Workout,
+        loggedSets: Int,
+        epochDay: Long = LocalDate.now().toEpochDay(),
+    ) {
         // A finished session with no sets is not a kept day; never let one in.
         if (loggedSets <= 0) return
         viewModelScope.launch {
             profileStore.recordSession(
                 workoutId = workout.id,
-                epochDay = LocalDate.now().toEpochDay(),
+                epochDay = epochDay,
                 loggedSets = loggedSets,
                 workoutTitle = workout.title,
                 exercises = workout.snapshotExercises(),

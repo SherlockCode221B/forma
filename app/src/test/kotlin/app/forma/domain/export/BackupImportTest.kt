@@ -467,6 +467,36 @@ class BackupImportTest {
     }
 
     @Test
+    fun `duplicate meal ids in a day are collapsed so delete removes one meal`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "days": [
+                {"date": "2026-12-09", "waterMl": 0, "meals": [
+                  {"id": 7, "name": "Oats", "kcal": 420},
+                  {"id": 7, "name": "Copy of oats", "kcal": 100},
+                  {"id": 8, "name": "Toast", "kcal": 180}
+                ]}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+        val day = restored?.days?.single()
+
+        assertEquals(listOf("Oats", "Toast"), day?.meals?.map { it.name })
+        assertEquals(2, day?.meals?.map { it.id }?.distinct()?.size)
+        assertEquals(1, day?.withoutMeal(7)?.meals?.size)
+    }
+
+    @Test
     fun `rejects oversized input`() {
         assertNull(BackupImport.parse("x".repeat(BackupImport.MaxChars + 1)))
     }

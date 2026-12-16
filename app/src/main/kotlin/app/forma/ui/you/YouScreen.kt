@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.BodyStats
@@ -39,6 +40,7 @@ import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.components.pressDown
 import app.forma.ui.diary.HistorySection
+import app.forma.ui.kitLabel
 import app.forma.ui.title
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -59,15 +61,24 @@ fun YouScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val ordered = sessions.sortedByDescending { it.epochDay }
-    val daysKept = ordered.distinctBy { it.epochDay }.size
-    val started = remember(profile.createdAtEpochDay) {
-        if (profile.createdAtEpochDay > 0L) {
-            LocalDate.ofEpochDay(profile.createdAtEpochDay)
-                .format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
-        } else {
-            "this block"
+    val ordered = remember(sessions) { sessions.sortedByDescending { it.epochDay } }
+    val daysKept = remember(ordered) { ordered.distinctBy { it.epochDay }.size }
+    // Renewing a block moves the plan start; the log remembers when training really began.
+    val trainingSinceEpochDay = remember(profile.createdAtEpochDay, ordered) {
+        val created = profile.createdAtEpochDay.takeIf { it > 0L }
+        val firstSession = ordered.lastOrNull()?.epochDay
+        when {
+            created != null && firstSession != null -> minOf(created, firstSession)
+            created != null -> created
+            firstSession != null -> firstSession
+            else -> null
         }
+    }
+    val started = remember(trainingSinceEpochDay) {
+        trainingSinceEpochDay?.let { epochDay ->
+            LocalDate.ofEpochDay(epochDay)
+                .format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
+        } ?: "this block"
     }
 
     Column(
@@ -131,7 +142,7 @@ fun YouScreen(
             SetupRow("GOAL", profile.goal.title)
             SetupRow("EXPERIENCE", profile.experience.title)
             SetupRow("SCHEDULE", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
-            SetupRow("KIT", kitLabel(profile))
+            SetupRow("KIT", profile.equipment.kitLabel)
             SetupRow(
                 "NOISE",
                 if (profile.noise == NoiseTolerance.QUIET) "Quiet floor" else "Some noise fine",
@@ -271,6 +282,7 @@ private fun OutlineAction(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -299,6 +311,7 @@ private fun SettingsRow(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(vertical = 14.dp),
@@ -326,9 +339,3 @@ private fun SettingsRow(
     }
 }
 
-private fun kitLabel(profile: UserProfile): String = when {
-    profile.equipment.isEmpty() -> "Bodyweight"
-    else -> profile.equipment
-        .sortedBy { it.ordinal }
-        .joinToString(" + ") { it.title }
-}

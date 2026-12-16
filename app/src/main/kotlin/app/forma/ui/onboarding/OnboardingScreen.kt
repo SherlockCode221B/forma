@@ -68,6 +68,7 @@ import app.forma.domain.model.UserProfile
 import app.forma.ui.body.BodyEditor
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FormaConfirmDialog
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
@@ -88,6 +89,11 @@ fun OnboardingScreen(
     initial: UserProfile? = null,
     initialBody: BodyStats? = null,
 ) {
+    val initialHeight = (initialBody?.heightCm ?: 175).coerceIn(BodyStats.HeightCm)
+    val initialWeight = (initialBody?.weightKg ?: 75).coerceIn(BodyStats.WeightKg)
+    val initialAge = (initialBody?.age ?: 30).coerceIn(BodyStats.Age)
+    val initialSexName = initialBody?.sex?.name
+
     var step by rememberSaveable { mutableIntStateOf(0) }
     var direction by remember { mutableIntStateOf(1) }
     var goalName by rememberSaveable { mutableStateOf(initial?.goal?.name) }
@@ -98,19 +104,14 @@ fun OnboardingScreen(
         mutableStateOf(initial?.equipment?.joinToString(",") { it.name }.orEmpty())
     }
     var noiseName by rememberSaveable { mutableStateOf(initial?.noise?.name) }
-    var sexName by rememberSaveable { mutableStateOf(initialBody?.sex?.name) }
-    var height by rememberSaveable {
-        mutableIntStateOf((initialBody?.heightCm ?: 175).coerceIn(BodyStats.HeightCm))
-    }
-    var weight by rememberSaveable {
-        mutableIntStateOf((initialBody?.weightKg ?: 75).coerceIn(BodyStats.WeightKg))
-    }
-    var age by rememberSaveable {
-        mutableIntStateOf((initialBody?.age ?: 30).coerceIn(BodyStats.Age))
-    }
+    var sexName by rememberSaveable { mutableStateOf(initialSexName) }
+    var height by rememberSaveable { mutableIntStateOf(initialHeight) }
+    var weight by rememberSaveable { mutableIntStateOf(initialWeight) }
+    var age by rememberSaveable { mutableIntStateOf(initialAge) }
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
-    var submitting by remember { mutableStateOf(false) }
+    var submitting by rememberSaveable { mutableStateOf(false) }
     var advancing by remember { mutableStateOf(false) }
+    var discardOpen by rememberSaveable { mutableStateOf(false) }
     // Cleared once the new step has composed, so a double tap cannot skip a question.
     LaunchedEffect(step) { advancing = false }
 
@@ -123,6 +124,19 @@ fun OnboardingScreen(
     }
     val noise = noiseName?.let { runCatching { NoiseTolerance.valueOf(it) }.getOrNull() }
     val sex = sexName?.let { runCatching { BiologicalSex.valueOf(it) }.getOrNull() }
+    val dirty = initial != null && (
+        goal != initial.goal ||
+            experience != initial.experience ||
+            days != initial.daysPerWeek ||
+            minutes != initial.minutesPerSession ||
+            kit != initial.equipment ||
+            noise != initial.noise ||
+            sexName != initialSexName ||
+            height != initialHeight ||
+            weight != initialWeight ||
+            age != initialAge ||
+            name.trim() != initial.name
+        )
 
     val canContinue = when (step) {
         0 -> goal != null
@@ -137,7 +151,7 @@ fun OnboardingScreen(
 
     fun goBack() {
         if (step == 0) {
-            onBack()
+            if (dirty && !submitting) discardOpen = true else onBack()
         } else {
             direction = -1
             step -= 1
@@ -397,7 +411,11 @@ fun OnboardingScreen(
         }
 
         FormaPrimaryButton(
-            text = if (step == LastStep) "Create my plan" else "Continue",
+            text = when {
+                step != LastStep -> "Continue"
+                initial == null -> "Create my plan"
+                else -> "Save changes"
+            },
             enabled = canContinue && !submitting,
             onClick = {
                 if (step == LastStep) {
@@ -433,6 +451,22 @@ fun OnboardingScreen(
             },
         )
         Spacer(Modifier.height(14.dp))
+    }
+
+    if (discardOpen) {
+        FormaConfirmDialog(
+            label = "Unsaved answers",
+            title = "Discard your changes?",
+            body = "Your saved plan stays exactly as it was.",
+            confirmLabel = "Discard",
+            dismissLabel = "Keep editing",
+            onConfirm = {
+                discardOpen = false
+                onBack()
+            },
+            onDismiss = { discardOpen = false },
+            destructive = true,
+        )
     }
 }
 

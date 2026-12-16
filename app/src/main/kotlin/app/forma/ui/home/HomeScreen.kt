@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.DayLog
@@ -71,6 +72,7 @@ fun HomeScreen(
     onStartWorkout: (Workout) -> Unit,
     modifier: Modifier = Modifier,
     lastSession: SessionLog? = null,
+    sessions: List<SessionLog> = emptyList(),
     targets: MacroTargets? = null,
     streak: Int = 0,
     onRenewPlan: () -> Unit = {},
@@ -88,10 +90,17 @@ fun HomeScreen(
     val nextWorkout = currentWorkout
         ?: plan.workouts.firstOrNull { it.day.value > today.dayOfWeek.value }
         ?: plan.workouts.first()
-    val keptWorkoutId = lastSession
-        ?.takeIf { it.epochDay == today.toEpochDay() }
-        ?.workoutId
-    val keptToday = keptWorkoutId != null
+    val keptTodayIds = remember(sessions, lastSession, today) {
+        buildSet {
+            sessions
+                .filter { it.epochDay == today.toEpochDay() }
+                .forEach { add(it.workoutId) }
+            lastSession
+                ?.takeIf { it.epochDay == today.toEpochDay() }
+                ?.let { add(it.workoutId) }
+        }
+    }
+    val keptToday = keptTodayIds.isNotEmpty()
     val day = todayLog ?: DayLog(today.toEpochDay())
 
     Box(
@@ -175,7 +184,7 @@ fun HomeScreen(
                 today = today,
                 monday = monday,
                 plan = plan,
-                completedDay = plan.workouts.firstOrNull { it.id == keptWorkoutId }?.day,
+                completedDay = plan.workouts.firstOrNull { it.id in keptTodayIds }?.day,
             )
             if (streak >= 2) {
                 Spacer(Modifier.height(12.dp))
@@ -209,7 +218,7 @@ fun HomeScreen(
             WorkoutCard(
                 workout = nextWorkout,
                 isToday = currentWorkout != null,
-                completed = nextWorkout.id == keptWorkoutId,
+                completed = nextWorkout.id in keptTodayIds,
                 onStart = { onStartWorkout(nextWorkout) },
             )
 
@@ -246,7 +255,7 @@ fun HomeScreen(
                 WeekRow(
                     workout = workout,
                     isToday = workout.day == today.dayOfWeek,
-                    completed = workout.id == keptWorkoutId,
+                    completed = workout.id in keptTodayIds,
                     onClick = { onStartWorkout(workout) },
                 )
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
@@ -283,25 +292,22 @@ private fun TodayNumbers(
             value = format.format(day.calories),
             unit = if (targets == null) "KCAL" else "OF ${format.format(targets.calories)}",
             label = "FUEL",
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onOpenFuel),
+            onClick = onOpenFuel,
+            modifier = Modifier.weight(1f),
         )
         NumberCell(
             value = day.waterMl.toString(),
             unit = "ML",
             label = "WATER",
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onOpenFuel),
+            onClick = onOpenFuel,
+            modifier = Modifier.weight(1f),
         )
         NumberCell(
             value = if (sessionDone) "KEPT" else "—",
             unit = if (sessionDone) "TODAY" else "SESSION",
             label = "TRAIN",
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onOpenPlan),
+            onClick = onOpenPlan,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -311,11 +317,21 @@ private fun NumberCell(
     value: String,
     unit: String,
     label: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
-        modifier = modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+        modifier = modifier
+            .pressDown(interactionSource, pressedScale = 0.97f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp, vertical = 16.dp),
     ) {
         Text(
             text = value,
@@ -496,6 +512,7 @@ private fun WeekRow(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(vertical = 14.dp),

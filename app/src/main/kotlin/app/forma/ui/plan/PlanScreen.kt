@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.NoiseTolerance
@@ -41,8 +42,10 @@ import app.forma.ui.components.TrainingWeekStrip
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.components.pressDown
 import app.forma.ui.components.rememberToday
+import app.forma.ui.kitLabel
 import app.forma.ui.label
 import app.forma.ui.shortLabel
+import app.forma.ui.title
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -62,13 +65,19 @@ fun PlanScreen(
     val weekIndex = PlanProgress.weekIndex(profile.createdAtEpochDay, today)
     val complete = PlanProgress.isComplete(profile.createdAtEpochDay, today)
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    val doneToday = sessions
-        .filter { it.epochDay == today.toEpochDay() }
-        .map { it.workoutId }
-        .toSet()
+    val doneToday = remember(sessions, today) {
+        sessions
+            .filter { it.epochDay == today.toEpochDay() }
+            .map { it.workoutId }
+            .toSet()
+    }
     val weekStart = monday.toEpochDay()
-    val weekSessions = sessions.filter { it.epochDay in weekStart..today.toEpochDay() }
-    val weekKept = weekSessions.distinctBy { it.epochDay }.size
+    val weekKept = remember(sessions, weekStart, today) {
+        sessions
+            .filter { it.epochDay in weekStart..today.toEpochDay() }
+            .distinctBy { it.epochDay }
+            .size
+    }
 
     Column(
         modifier = modifier
@@ -155,9 +164,9 @@ fun PlanScreen(
             Spacer(Modifier.height(24.dp))
             EditorialLabel("Built around you")
             Spacer(Modifier.height(8.dp))
-            SetupRow("KIT", kitLabel(profile))
+            SetupRow("KIT", profile.equipment.kitLabel)
             SetupRow("NOISE", if (profile.noise == NoiseTolerance.QUIET) "Quiet floor" else "Some noise fine")
-            SetupRow("EXPERIENCE", profile.experience.name.lowercase().replaceFirstChar { it.uppercase() })
+            SetupRow("EXPERIENCE", profile.experience.title)
             SetupRow("WEEK", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
             Spacer(Modifier.height(18.dp))
             Text(
@@ -247,6 +256,7 @@ private fun PlanRow(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(vertical = 16.dp),
@@ -373,9 +383,3 @@ private fun RenewCard(onRenew: () -> Unit) {
     }
 }
 
-private fun kitLabel(profile: UserProfile): String = when {
-    profile.equipment.isEmpty() -> "Bodyweight"
-    else -> profile.equipment
-        .sortedBy { it.ordinal }
-        .joinToString(" + ") { it.name.lowercase().replaceFirstChar { char -> char.uppercase() } }
-}

@@ -35,6 +35,7 @@ import app.forma.domain.model.UserProfile
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
+import app.forma.ui.components.FormaConfirmDialog
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
@@ -50,20 +51,28 @@ fun BodyScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
+    val initialHeight = (saved?.heightCm ?: 175).coerceIn(BodyStats.HeightCm)
+    val initialWeight = (saved?.weightKg ?: 75).coerceIn(BodyStats.WeightKg)
+    val initialAge = (saved?.age ?: 30).coerceIn(BodyStats.Age)
+    val initialSexName = saved?.sex?.name
 
-    var height by rememberSaveable {
-        mutableIntStateOf((saved?.heightCm ?: 175).coerceIn(BodyStats.HeightCm))
+    var height by rememberSaveable { mutableIntStateOf(initialHeight) }
+    var weight by rememberSaveable { mutableIntStateOf(initialWeight) }
+    var age by rememberSaveable { mutableIntStateOf(initialAge) }
+    var sexName by rememberSaveable { mutableStateOf(initialSexName) }
+    var savedOnce by rememberSaveable { mutableStateOf(false) }
+    var discardOpen by rememberSaveable { mutableStateOf(false) }
+    val dirty = !savedOnce && (
+        height != initialHeight || weight != initialWeight || age != initialAge ||
+            sexName != initialSexName
+        )
+
+    fun requestClose() {
+        if (dirty) discardOpen = true else onClose()
     }
-    var weight by rememberSaveable {
-        mutableIntStateOf((saved?.weightKg ?: 75).coerceIn(BodyStats.WeightKg))
-    }
-    var age by rememberSaveable {
-        mutableIntStateOf((saved?.age ?: 30).coerceIn(BodyStats.Age))
-    }
-    var sexName by rememberSaveable { mutableStateOf(saved?.sex?.name) }
-    var savedOnce by remember { mutableStateOf(false) }
+
+    BackHandler(onBack = ::requestClose)
     val sex = sexName?.let { value ->
         runCatching { BiologicalSex.valueOf(value) }.getOrNull()
     }
@@ -89,7 +98,7 @@ fun BodyScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FormaWordmark()
-            FormaTextButton(text = "Close", onClick = onClose)
+            FormaTextButton(text = "Close", onClick = ::requestClose)
         }
 
         Column(
@@ -164,6 +173,22 @@ fun BodyScreen(
             },
         )
         Spacer(Modifier.height(14.dp))
+    }
+
+    if (discardOpen) {
+        FormaConfirmDialog(
+            label = "Unsaved body stats",
+            title = "Discard your changes?",
+            body = "Your saved body stats and fuel targets stay as they were.",
+            confirmLabel = "Discard",
+            dismissLabel = "Keep editing",
+            onConfirm = {
+                discardOpen = false
+                onClose()
+            },
+            onDismiss = { discardOpen = false },
+            destructive = true,
+        )
     }
 }
 

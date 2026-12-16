@@ -137,6 +137,7 @@ object BackupImport {
         val meals = (this["meals"] as? List<*>)
             .orEmpty()
             .mapNotNull { (it as? Map<*, *>)?.toMeal() }
+            .distinctBy { it.id }
             .take(DayLog.MaxMeals)
         if (meals.isEmpty() && water == 0) return null
         return DayLog(epochDay = epochDay, meals = meals, waterMl = water)

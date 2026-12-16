@@ -23,14 +23,19 @@ themes, all rendered on the JVM without a device.
 
 ## What works today
 
-- **Welcome and a five-step interview** — goal, training experience, days per
-  week, session length, and name. Nothing else is asked.
+- **Welcome and an eight-step interview** — goal, training experience, days per
+  week, session length, equipment, noise tolerance, body stats, and name. Every
+  answer can be edited later, and changing the interview rebuilds the plan.
 - **A generated four-week plan** — workout days, movement patterns, set and rep
-  ranges, and session length all follow from the answers. The plan shows which
-  of its four weeks you are in, adding a set to one more movement each week.
-  After the fourth week, one action starts a new block without touching your
-  log or fuel targets. Changing a goal or schedule is a change of inputs, not a
-  locked template.
+  ranges, session length, and exercise selection all follow from the answers,
+  respecting the kit you own and whether your floor can take noise. The plan
+  shows which of its four weeks you are in, adding a set to one more movement
+  each week. After the fourth week, one action starts a new block without
+  touching your log or fuel data. Changing a goal or schedule is a change of
+  inputs, not a locked template.
+- **Four rooms in one dock** — Today, Plan, Fuel, and You, with an editorial
+  week strip, next-session card, daily numbers, and a back button that always
+  returns to Today first.
 - **A workout player** — a guided warm-up chosen from the day's patterns, an
   animated side-view figure, exercise stats, coach cue, tappable set logging,
   and a rest countdown between sets that can be skipped and buzzes when it
@@ -43,17 +48,20 @@ themes, all rendered on the JVM without a device.
   grouped by month, a month-at-a-glance grid of kept days, plus lifetime
   session, set, and day counts. Tap a session to see the movements and
   prescriptions you logged. Stored on device and capped so the app stays small.
-- **A take-it-with-you export** — write the profile, body stats, and full
-  session history to a readable JSON file through the system picker. No storage
-  permission, no account, and no cloud.
-- **Restore on a new device** — pick a Forma backup and the interview answers,
-  body stats, and log come back. The file is read on device; nothing is
-  uploaded.
+- **A take-it-with-you export** — write the profile, body stats, session
+  history, meals, and water to a readable JSON file through the system picker.
+  No storage permission, no account, and no cloud.
+- **Restore on a new device** — pick a Forma backup, see exactly what it
+  contains, and confirm before it replaces the data on this phone. The file is
+  read on device; nothing is uploaded.
 - **A streak** — consecutive kept days, shown on the plan once you have two in
   a row.
-- **Fuel targets** — calorie and protein/carb/fat targets from height, weight,
-  age, and training load. Numbers only: no food database, no logging, no
-  cloud.
+- **Fuel tracking** — calorie and protein/carb/fat targets from height, weight,
+  age, and training load, plus a daily log of meals (calories, optional macros,
+  quick-add chips, delete with undo) and water (hold-to-repeat ±250 ml) against
+  a gentle 2 L goal. No food database and no cloud; you type a quick estimate.
+- **Erase everything** — remove the profile, body stats, training log, meals,
+  and water in one confirmed action from the You tab.
 - **A composed wide layout** — on tablets and unfolded foldables the editorial
   column stays centred at a readable measure while backgrounds run edge to edge.
 - **Light and dark themes**, bundled variable fonts, and a launcher mark drawn
@@ -90,8 +98,9 @@ themes, all rendered on the JVM without a device.
 - AGP 9.5 · Gradle 9.6 · JDK 17 · compileSdk 37.2 · targetSdk 37 · minSdk 26
 - MVVM with unidirectional state; no navigation library — screens are driven by
   a small amount of saved UI state
-- Preferences DataStore for the profile, body stats, and session history, with
-  a readable JSON export and restore through the system document picker
+- Preferences DataStore for the profile, body stats, session history, and
+  daily meal/water logs, with a readable JSON export and restore through the
+  system document picker
 - Custom Compose Canvas motion rig
 - Roborazzi + Robolectric screenshot tests rendered on the JVM in CI, no device
   or emulator required
@@ -118,7 +127,7 @@ Forma collects nothing. There is no `INTERNET` permission in the manifest, no
 analytics SDK, and no remote configuration. CI builds the release APK and fails
 if a network permission ever appears. The training log can write a JSON copy
 through the system picker whenever you want one, and the welcome screen can
-read one back. "Erase my data" on the plan — or clearing app data — removes
+read one back. "Erase my data" on the You tab — or clearing app data — removes
 everything Forma knows about you.
 
 ## Contributing

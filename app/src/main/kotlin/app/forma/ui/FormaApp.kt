@@ -68,6 +68,7 @@ import app.forma.ui.workout.WorkoutScreen
 import app.forma.ui.you.RestoreConfirmScreen
 import app.forma.ui.you.YouScreen
 import app.forma.ui.theme.LocalFormaMotionEnabled
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,6 +86,7 @@ fun FormaApp(
     val dayLogs by viewModel.dayLogs.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
+    var finishedEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var interviewOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
     var mealOpen by rememberSaveable { mutableStateOf(false) }
@@ -102,6 +104,10 @@ fun FormaApp(
             delay(6_000L)
             removedMeal = null
         }
+    }
+    // The undo bar belongs to the Fuel room, not to every tab.
+    LaunchedEffect(tab) {
+        if (tab != AppTab.FUEL) removedMeal = null
     }
     val scope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -225,19 +231,26 @@ fun FormaApp(
                     SessionCompleteScreen(
                         workout = workout,
                         loggedSets = finishedSets ?: 0,
+                        epochDay = finishedEpochDay ?: today.toEpochDay(),
                         onDone = {
                             finishedSets = null
+                            finishedEpochDay = null
                             activeWorkoutId = null
                         },
                     )
                 } else if (workout != null) {
                     WorkoutScreen(
                         workout = workout,
-                        onExit = { activeWorkoutId = null },
+                        onExit = {
+                            finishedEpochDay = null
+                            activeWorkoutId = null
+                        },
                         onFinished = { logged ->
                             // A fast double tap must not write the session twice.
                             if (finishedSets == null) {
-                                viewModel.recordSession(workout, logged)
+                                val epochDay = LocalDate.now().toEpochDay()
+                                viewModel.recordSession(workout, logged, epochDay)
+                                finishedEpochDay = epochDay
                                 finishedSets = logged
                             }
                         },
@@ -249,6 +262,8 @@ fun FormaApp(
                             eraseOpen = false
                             tabName = AppTab.TODAY.name
                             removedMeal = null
+                            finishedSets = null
+                            finishedEpochDay = null
                             viewModel.eraseEverything()
                         },
                     )
@@ -300,6 +315,7 @@ fun FormaApp(
                                     profile = current.profile,
                                     plan = plan,
                                     lastSession = lastSession,
+                                    sessions = sessions,
                                     targets = targets,
                                     streak = streak,
                                     today = today,
@@ -309,6 +325,7 @@ fun FormaApp(
                                     onOpenPlan = { tabName = AppTab.PLAN.name },
                                     onStartWorkout = {
                                         finishedSets = null
+                                        finishedEpochDay = null
                                         activeWorkoutId = it.id
                                     },
                                 )
@@ -320,6 +337,7 @@ fun FormaApp(
                                     today = today,
                                     onStartWorkout = {
                                         finishedSets = null
+                                        finishedEpochDay = null
                                         activeWorkoutId = it.id
                                     },
                                     onRenewPlan = { viewModel.renewPlan(current.profile) },
@@ -368,7 +386,7 @@ fun FormaApp(
                                     onErase = { eraseOpen = true },
                                 )
                             } }
-                            if (removedMeal != null) {
+                            if (removedMeal != null && tab == AppTab.FUEL) {
                                 UndoMealBar(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
@@ -399,6 +417,9 @@ fun FormaApp(
                     pendingRestore = null
                     interviewOpen = false
                     removedMeal = null
+                    finishedSets = null
+                    finishedEpochDay = null
+                    activeWorkoutId = null
                     tabName = AppTab.TODAY.name
                     viewModel.restoreBackup(backup) {
                         Toast.makeText(context, "Backup restored", Toast.LENGTH_SHORT).show()
