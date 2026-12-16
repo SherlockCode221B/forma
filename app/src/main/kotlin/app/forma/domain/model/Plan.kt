@@ -5,6 +5,7 @@ import java.time.DayOfWeek
 enum class Movement {
     SQUAT,
     PUSH,
+    PULL,
     HINGE,
     LUNGE,
     PLANK,

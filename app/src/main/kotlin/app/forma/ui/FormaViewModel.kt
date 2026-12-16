@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import app.forma.data.ProfileStore
 import app.forma.domain.export.BackupImport
 import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
+import app.forma.domain.model.MealEntry
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import app.forma.domain.model.Workout
@@ -63,6 +65,13 @@ class FormaViewModel(
             initialValue = emptyList(),
         )
 
+    val dayLogs: StateFlow<List<DayLog>> = profileStore.dayLogs
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
     /**
      * The last encoded backup, held until the document picker returns. It stays
      * here rather than in the saved-instance state because a long log can be
@@ -79,7 +88,7 @@ class FormaViewModel(
         pendingExport = ""
     }
 
-    fun completeInterview(profile: UserProfile) {
+    fun completeInterview(profile: UserProfile, body: BodyStats) {
         viewModelScope.launch {
             val today = LocalDate.now()
             val previousStart =
@@ -90,6 +99,7 @@ class FormaViewModel(
                 today = today,
             )
             profileStore.save(profile.copy(createdAtEpochDay = start))
+            profileStore.saveBodyStats(body)
         }
     }
 
@@ -110,6 +120,24 @@ class FormaViewModel(
     fun saveBodyStats(stats: BodyStats) {
         viewModelScope.launch {
             profileStore.saveBodyStats(stats)
+        }
+    }
+
+    fun addMeal(epochDay: Long, meal: MealEntry) {
+        viewModelScope.launch {
+            profileStore.addMeal(epochDay, meal)
+        }
+    }
+
+    fun removeMeal(epochDay: Long, mealId: Long) {
+        viewModelScope.launch {
+            profileStore.removeMeal(epochDay, mealId)
+        }
+    }
+
+    fun addWater(epochDay: Long, deltaMl: Int) {
+        viewModelScope.launch {
+            profileStore.addWater(epochDay, deltaMl)
         }
     }
 

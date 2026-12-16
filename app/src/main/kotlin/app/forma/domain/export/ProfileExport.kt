@@ -1,6 +1,7 @@
 package app.forma.domain.export
 
 import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import java.time.LocalDate
@@ -19,8 +20,12 @@ object ProfileExport {
         body: BodyStats?,
         sessions: List<SessionLog>,
         today: LocalDate = LocalDate.now(),
+        days: List<DayLog> = emptyList(),
     ): String {
         val ordered = sessions.sortedByDescending { it.epochDay }
+        val orderedDays = days
+            .filter { it.meals.isNotEmpty() || it.waterMl > 0 }
+            .sortedByDescending { it.epochDay }
         return buildString {
             append("{\n")
             append("  \"app\": \"Forma\",\n")
@@ -31,7 +36,11 @@ object ProfileExport {
             append("    \"goal\": ${quote(profile.goal.name)},\n")
             append("    \"experience\": ${quote(profile.experience.name)},\n")
             append("    \"daysPerWeek\": ${profile.daysPerWeek},\n")
-            append("    \"minutesPerSession\": ${profile.minutesPerSession}")
+            append("    \"minutesPerSession\": ${profile.minutesPerSession},\n")
+            append("    \"equipment\": ")
+            append(profile.equipment.joinToString(prefix = "[", postfix = "]") { quote(it.name) })
+            append(",\n")
+            append("    \"noise\": ${quote(profile.noise.name)}")
             if (profile.createdAtEpochDay > 0L) {
                 val started = LocalDate.ofEpochDay(profile.createdAtEpochDay)
                 append(",\n    \"startedOn\": \"$started\"")
@@ -47,6 +56,30 @@ object ProfileExport {
                 append("    \"age\": ${body.age},\n")
                 append("    \"sex\": ${quote(body.sex.name)}\n")
                 append("  }")
+            }
+            append(",\n")
+            append("  \"days\": ")
+            if (orderedDays.isEmpty()) {
+                append("[]")
+            } else {
+                append("[\n")
+                orderedDays.forEachIndexed { index, day ->
+                    val date = LocalDate.ofEpochDay(day.epochDay)
+                    append("    {\"date\": \"$date\", \"waterMl\": ${day.waterMl}, \"meals\": [")
+                    day.meals.forEachIndexed { mealIndex, meal ->
+                        append("{\"id\": ${meal.id}, ")
+                        append("\"name\": ${quote(meal.name)}, ")
+                        append("\"kcal\": ${meal.calories}, ")
+                        append("\"protein\": ${meal.proteinG}, ")
+                        append("\"carbs\": ${meal.carbsG}, ")
+                        append("\"fat\": ${meal.fatG}}")
+                        if (mealIndex != day.meals.lastIndex) append(", ")
+                    }
+                    append("]}")
+                    if (index != orderedDays.lastIndex) append(',')
+                    append('\n')
+                }
+                append("  ]")
             }
             append(",\n")
             append("  \"sessions\": ")

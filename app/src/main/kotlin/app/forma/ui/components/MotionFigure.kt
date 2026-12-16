@@ -38,6 +38,7 @@ fun Movement.toFigurePose(): FigurePose = when (this) {
     Movement.SQUAT -> FigurePose.SQUAT
     Movement.LUNGE -> FigurePose.LUNGE
     Movement.PUSH -> FigurePose.PUSH_UP
+    Movement.PULL -> FigurePose.HINGE
     Movement.HINGE -> FigurePose.HINGE
     Movement.PLANK, Movement.CORE, Movement.CARDIO -> FigurePose.PLANK
     Movement.MOBILITY -> FigurePose.HINGE

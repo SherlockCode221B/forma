@@ -3,8 +3,12 @@ package app.forma.domain.export
 import app.forma.data.SessionLogCodec
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
+import app.forma.domain.model.Equipment
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.MealEntry
+import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
@@ -312,6 +316,133 @@ class BackupImportTest {
             largest.sortedByDescending { it.epochDay },
             BackupImport.parse(json)?.sessions,
         )
+    }
+
+    @Test
+    fun `round trips equipment, noise, and fuel days`() {
+        val kitted = profile.copy(
+            equipment = setOf(Equipment.BANDS, Equipment.DUMBBELLS),
+            noise = NoiseTolerance.QUIET,
+        )
+        val days = listOf(
+            DayLog(
+                epochDay = LocalDate.of(2026, 12, 9).toEpochDay(),
+                meals = listOf(
+                    MealEntry(11L, "Oats; berries", 420, 18, 62, 10),
+                    MealEntry(12L, "Rice | bowl", 680, 44, 78, 18),
+                ),
+                waterMl = 1_500,
+            ),
+            DayLog(
+                epochDay = LocalDate.of(2026, 12, 8).toEpochDay(),
+                waterMl = 500,
+            ),
+        )
+        val restored = BackupImport.parse(
+            ProfileExport.encode(kitted, body, sessions, LocalDate.of(2026, 12, 10), days),
+        )
+
+        assertEquals(kitted, restored?.profile)
+        assertEquals(days, restored?.days)
+    }
+
+    @Test
+    fun `older backups without kit or fuel days still restore`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25,
+                "startedOn": "2026-11-01"
+              }
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+
+        assertNotNull(restored)
+        assertTrue(restored?.profile?.equipment?.isEmpty() == true)
+        assertEquals(NoiseTolerance.SOME, restored?.profile?.noise)
+        assertTrue(restored?.days?.isEmpty() == true)
+    }
+
+    @Test
+    fun `drops damaged fuel rows but keeps the rest`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "days": [
+                {"date": "2026-12-09", "waterMl": 500, "meals": [
+                  {"id": 1, "name": "Oats", "kcal": 420, "protein": 18, "carbs": 62, "fat": 10},
+                  {"id": 0, "name": "Bad id", "kcal": 200},
+                  {"id": 2, "name": "", "kcal": 200},
+                  {"id": 3, "name": "Huge", "kcal": 999999}
+                ]},
+                {"date": "not-a-date", "waterMl": 500, "meals": []},
+                {"date": "2026-12-08", "waterMl": -1, "meals": []},
+                {"date": "2026-12-07", "waterMl": 0, "meals": []}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+
+        assertEquals(1, restored?.days?.size)
+        val day = restored?.days?.single()
+        assertEquals(500, day?.waterMl)
+        assertEquals(listOf("Oats"), day?.meals?.map { it.name })
+    }
+
+    @Test
+    fun `rejects unknown kit values instead of failing the whole backup`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25,
+                "equipment": ["BANDS", "KETTLEBELL"],
+                "noise": "SILENT"
+              }
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+
+        assertEquals(setOf(Equipment.BANDS), restored?.profile?.equipment)
+        assertEquals(NoiseTolerance.SOME, restored?.profile?.noise)
+    }
+
+    @Test
+    fun `round trips two years of typical fuel logs under the size cap`() {
+        val days = (0 until 730).map { index ->
+            DayLog(
+                epochDay = LocalDate.of(2025, 1, 1).toEpochDay() + index,
+                meals = listOf(
+                    MealEntry(index * 3L + 1, "Oats and berries", 420, 18, 62, 10),
+                    MealEntry(index * 3L + 2, "Chicken rice bowl", 680, 44, 78, 18),
+                    MealEntry(index * 3L + 3, "Greek yoghurt", 150, 12, 8, 6),
+                ),
+                waterMl = 2_000,
+            )
+        }
+        val json = ProfileExport.encode(profile, body, sessions, days = days)
+        assertTrue(json.length <= BackupImport.MaxChars)
+        assertEquals(days.reversed(), BackupImport.parse(json)?.days)
     }
 
     @Test

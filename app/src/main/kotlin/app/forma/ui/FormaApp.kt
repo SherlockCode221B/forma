@@ -3,6 +3,7 @@ package app.forma.ui
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -10,8 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,18 +33,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forma.domain.export.BackupImport
 import app.forma.domain.export.ProfileExport
 import app.forma.domain.history.StreakCalculator
+import app.forma.domain.model.DayLog
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.domain.plan.PlanProgress
+import app.forma.ui.body.BodyScreen
+import app.forma.ui.components.AppTab
+import app.forma.ui.components.FormaDock
 import app.forma.ui.components.rememberToday
-import app.forma.ui.diary.DiaryScreen
 import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
+import app.forma.ui.fuel.LogMealScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
+import app.forma.ui.plan.PlanScreen
 import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
+import app.forma.ui.you.YouScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,12 +64,15 @@ fun FormaApp(
     val lastSession by viewModel.lastSession.collectAsStateWithLifecycle()
     val bodyStats by viewModel.bodyStats.collectAsStateWithLifecycle()
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    val dayLogs by viewModel.dayLogs.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
     var interviewOpen by rememberSaveable { mutableStateOf(false) }
-    var fuelOpen by rememberSaveable { mutableStateOf(false) }
-    var logOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
+    var mealOpen by rememberSaveable { mutableStateOf(false) }
+    var bodyOpen by rememberSaveable { mutableStateOf(false) }
+    var tabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
+    val tab = runCatching { AppTab.valueOf(tabName) }.getOrDefault(AppTab.TODAY)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -107,9 +120,10 @@ fun FormaApp(
             ProfileState.Empty -> {
                 if (interviewOpen) {
                     OnboardingScreen(
-                        onComplete = { profile ->
+                        onComplete = { profile, body ->
                             interviewOpen = false
-                            viewModel.completeInterview(profile)
+                            tabName = AppTab.TODAY.name
+                            viewModel.completeInterview(profile, body)
                         },
                         onBack = { interviewOpen = false },
                     )
@@ -141,17 +155,40 @@ fun FormaApp(
                 val streak = remember(sessions, today) {
                     StreakCalculator.current(sessions, today)
                 }
+                val todayLog = remember(dayLogs, today) {
+                    dayLogs.firstOrNull { it.epochDay == today.toEpochDay() }
+                        ?: DayLog(today.toEpochDay())
+                }
+                val sessionDone = remember(sessions, today) {
+                    sessions.any { it.epochDay == today.toEpochDay() }
+                }
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
                 }
+
+                fun exportNow() {
+                    viewModel.prepareExport(
+                        ProfileExport.encode(
+                            profile = current.profile,
+                            body = bodyStats,
+                            sessions = sessions,
+                            today = today,
+                            days = dayLogs,
+                        ),
+                    )
+                    exportLauncher.launch("forma-$today.json")
+                }
+
                 if (interviewOpen) {
                     OnboardingScreen(
-                        onComplete = { updated ->
+                        onComplete = { updated, body ->
                             interviewOpen = false
-                            viewModel.completeInterview(updated)
+                            tabName = AppTab.TODAY.name
+                            viewModel.completeInterview(updated, body)
                         },
                         onBack = { interviewOpen = false },
                         initial = current.profile,
+                        initialBody = bodyStats,
                     )
                 } else if (workout != null && finishedSets != null) {
                     SessionCompleteScreen(
@@ -174,59 +211,119 @@ fun FormaApp(
                             }
                         },
                     )
-                } else if (logOpen) {
-                    DiaryScreen(
-                        plan = plan,
-                        sessions = sessions,
-                        onExport = {
-                            viewModel.prepareExport(
-                                ProfileExport.encode(
-                                    profile = current.profile,
-                                    body = bodyStats,
-                                    sessions = sessions,
-                                    today = today,
-                                ),
-                            )
-                            exportLauncher.launch("forma-$today.json")
-                        },
-                        onClose = { logOpen = false },
-                    )
                 } else if (eraseOpen) {
                     EraseScreen(
                         onCancel = { eraseOpen = false },
                         onConfirm = {
                             eraseOpen = false
+                            tabName = AppTab.TODAY.name
                             viewModel.eraseEverything()
                         },
                     )
-                } else if (fuelOpen) {
-                    FuelScreen(
+                } else if (mealOpen) {
+                    LogMealScreen(
+                        onSave = { meal ->
+                            viewModel.addMeal(today.toEpochDay(), meal)
+                            mealOpen = false
+                        },
+                        onClose = { mealOpen = false },
+                    )
+                } else if (bodyOpen) {
+                    BodyScreen(
                         profile = current.profile,
                         saved = bodyStats,
                         onSave = { stats ->
                             viewModel.saveBodyStats(stats)
-                            fuelOpen = false
+                            bodyOpen = false
                         },
-                        onClose = { fuelOpen = false },
+                        onClose = { bodyOpen = false },
                     )
                 } else {
-                    HomeScreen(
-                        profile = current.profile,
-                        plan = plan,
-                        lastSession = lastSession,
-                        targets = targets,
-                        streak = streak,
-                        today = today,
-                        onRenewPlan = { viewModel.renewPlan(current.profile) },
-                        onOpenFuel = { fuelOpen = true },
-                        onOpenLog = { logOpen = true },
-                        onEditProfile = { interviewOpen = true },
-                        onEraseRequest = { eraseOpen = true },
-                        onStartWorkout = {
-                            finishedSets = null
-                            activeWorkoutId = it.id
-                        },
-                    )
+                    // Back from another room returns to Today before leaving.
+                    BackHandler(enabled = tab != AppTab.TODAY) {
+                        tabName = AppTab.TODAY.name
+                    }
+                    Column(Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .consumeWindowInsets(WindowInsets.navigationBars),
+                        ) {
+                            when (tab) {
+                                AppTab.TODAY -> HomeScreen(
+                                    profile = current.profile,
+                                    plan = plan,
+                                    lastSession = lastSession,
+                                    targets = targets,
+                                    streak = streak,
+                                    today = today,
+                                    todayLog = todayLog,
+                                    onRenewPlan = { viewModel.renewPlan(current.profile) },
+                                    onOpenFuel = { tabName = AppTab.FUEL.name },
+                                    onOpenPlan = { tabName = AppTab.PLAN.name },
+                                    onStartWorkout = {
+                                        finishedSets = null
+                                        activeWorkoutId = it.id
+                                    },
+                                )
+
+                                AppTab.PLAN -> PlanScreen(
+                                    profile = current.profile,
+                                    plan = plan,
+                                    sessions = sessions,
+                                    today = today,
+                                    onStartWorkout = {
+                                        finishedSets = null
+                                        activeWorkoutId = it.id
+                                    },
+                                    onRenewPlan = { viewModel.renewPlan(current.profile) },
+                                    onEditProfile = { interviewOpen = true },
+                                )
+
+                                AppTab.FUEL -> FuelScreen(
+                                    profile = current.profile,
+                                    body = bodyStats,
+                                    targets = targets,
+                                    todayLog = todayLog,
+                                    sessionDone = sessionDone,
+                                    today = today,
+                                    onAddMeal = { mealOpen = true },
+                                    onRemoveMeal = { id ->
+                                        viewModel.removeMeal(today.toEpochDay(), id)
+                                    },
+                                    onAddWater = { delta ->
+                                        viewModel.addWater(today.toEpochDay(), delta)
+                                    },
+                                    onOpenBody = { bodyOpen = true },
+                                )
+
+                                AppTab.YOU -> YouScreen(
+                                    profile = current.profile,
+                                    plan = plan,
+                                    sessions = sessions,
+                                    body = bodyStats,
+                                    streak = streak,
+                                    onEditProfile = { interviewOpen = true },
+                                    onOpenBody = { bodyOpen = true },
+                                    onExport = ::exportNow,
+                                    onRestore = {
+                                        restoreLauncher.launch(
+                                            arrayOf(
+                                                "application/json",
+                                                "application/octet-stream",
+                                                "text/plain",
+                                            ),
+                                        )
+                                    },
+                                    onErase = { eraseOpen = true },
+                                )
+                            }
+                        }
+                        FormaDock(
+                            selected = tab,
+                            onSelect = { tabName = it.name },
+                        )
+                    }
                 }
             }
         }

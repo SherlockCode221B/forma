@@ -1,6 +1,5 @@
 package app.forma.ui.fuel
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,71 +21,53 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import app.forma.domain.model.BiologicalSex
-import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
+import app.forma.domain.model.MacroTargets
+import app.forma.domain.model.MealEntry
 import app.forma.domain.model.UserProfile
-import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
-import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.theme.Moss
+import app.forma.ui.theme.Signal
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
 fun FuelScreen(
     profile: UserProfile,
-    saved: BodyStats?,
-    onSave: (BodyStats) -> Unit,
-    onClose: () -> Unit,
+    body: app.forma.domain.model.BodyStats?,
+    targets: MacroTargets?,
+    todayLog: DayLog,
+    sessionDone: Boolean,
+    onAddMeal: () -> Unit,
+    onRemoveMeal: (Long) -> Unit,
+    onAddWater: (Int) -> Unit,
+    onOpenBody: () -> Unit,
     modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
 ) {
-    BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
-    val haptics = LocalHapticFeedback.current
-
-    var height by rememberSaveable {
-        mutableIntStateOf((saved?.heightCm ?: 175).coerceIn(BodyStats.HeightCm))
-    }
-    var weight by rememberSaveable {
-        mutableIntStateOf((saved?.weightKg ?: 75).coerceIn(BodyStats.WeightKg))
-    }
-    var age by rememberSaveable {
-        mutableIntStateOf((saved?.age ?: 30).coerceIn(BodyStats.Age))
-    }
-    var sexName by rememberSaveable { mutableStateOf(saved?.sex?.name) }
-    val sex = sexName?.let { value ->
-        runCatching { BiologicalSex.valueOf(value) }.getOrNull()
-    }
-    val targets = sex?.let {
-        NutritionCalculator.targets(profile, BodyStats(height, weight, age, it))
-    }
-    val calorieText = remember(targets) {
-        targets?.let { NumberFormat.getIntegerInstance(Locale.US).format(it.calories) }
-    }
-
-    fun pick(next: BiologicalSex) {
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        sexName = next.name
+    val calories = remember(todayLog.calories) {
+        NumberFormat.getIntegerInstance(Locale.US).format(todayLog.calories)
     }
 
     Column(
@@ -105,7 +85,12 @@ fun FuelScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FormaWordmark()
-            FormaTextButton(text = "Close", onClick = onClose)
+            Text(
+                text = today.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH))
+                    .uppercase(Locale.ENGLISH),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
 
         Column(
@@ -113,9 +98,9 @@ fun FuelScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Spacer(Modifier.height(16.dp))
-            EditorialLabel("Fuel / daily targets")
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(22.dp))
+            EditorialLabel("Fuel / today")
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = buildAnnotatedString {
                     append("EAT FOR\n")
@@ -128,223 +113,319 @@ fun FuelScreen(
             )
 
             Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = calorieText ?: "—",
-                    color = colors.onBackground,
-                    style = MaterialTheme.typography.displayMedium,
+            if (targets == null) {
+                FuelSetupCard(onOpenBody = onOpenBody)
+            } else {
+                CalorieCard(
+                    consumed = todayLog.calories,
+                    target = targets.calories,
+                    onClick = onOpenBody,
                 )
-                Text(
-                    text = "KCAL / DAY",
-                    modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
+                Spacer(Modifier.height(20.dp))
+                MacroRow("PROTEIN", todayLog.proteinG, targets.proteinG)
+                Spacer(Modifier.height(12.dp))
+                MacroRow("CARBS", todayLog.carbsG, targets.carbsG)
+                Spacer(Modifier.height(12.dp))
+                MacroRow("FAT", todayLog.fatG, targets.fatG)
+            }
+
+            Spacer(Modifier.height(24.dp))
+            WaterCard(
+                waterMl = todayLog.waterMl,
+                onAddWater = onAddWater,
+            )
+
+            Spacer(Modifier.height(26.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EditorialLabel("Today's meals")
+                FormaTextButton(
+                    text = "Add meal",
+                    onClick = onAddMeal,
+                    color = colors.primary,
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Text(
-                text = "A gentle estimate, not a prescription. Adjust by feel.",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-
-            Spacer(Modifier.height(18.dp))
-            EditorialRule()
-            Spacer(Modifier.height(14.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                MacroStat(
-                    value = targets?.proteinG,
-                    label = "PROTEIN",
-                    modifier = Modifier.weight(1f),
-                )
-                MacroStat(
-                    value = targets?.carbsG,
-                    label = "CARBS",
-                    modifier = Modifier.weight(1f),
-                )
-                MacroStat(
-                    value = targets?.fatG,
-                    label = "FAT",
-                    modifier = Modifier.weight(1f),
-                )
+            if (todayLog.meals.isEmpty()) {
+                EmptyMeals(onAddMeal = onAddMeal)
+            } else {
+                EditorialRule()
+                todayLog.meals.forEach { meal ->
+                    MealRow(meal = meal, onRemove = { onRemoveMeal(meal.id) })
+                    EditorialRule(color = colors.outline.copy(alpha = 0.24f))
+                }
             }
 
-            Spacer(Modifier.height(26.dp))
-            EditorialLabel("Your body")
-            Spacer(Modifier.height(6.dp))
-            Stepper(
-                label = "HEIGHT",
-                value = height,
-                unit = "CM",
-                range = BodyStats.HeightCm,
-                decrementDescription = "Decrease height",
-                incrementDescription = "Increase height",
-                onChange = { height = it },
-            )
-            EditorialRule(color = colors.outline.copy(alpha = 0.24f))
-            Stepper(
-                label = "WEIGHT",
-                value = weight,
-                unit = "KG",
-                range = BodyStats.WeightKg,
-                decrementDescription = "Decrease weight",
-                incrementDescription = "Increase weight",
-                onChange = { weight = it },
-            )
-            EditorialRule(color = colors.outline.copy(alpha = 0.24f))
-            Stepper(
-                label = "AGE",
-                value = age,
-                unit = "YRS",
-                range = BodyStats.Age,
-                decrementDescription = "Decrease age",
-                incrementDescription = "Increase age",
-                onChange = { age = it },
-            )
+            Spacer(Modifier.height(24.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.surfaceVariant.copy(alpha = 0.45f))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(if (sessionDone) colors.primary else colors.outline),
+                )
+                Spacer(Modifier.size(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (sessionDone) "Session kept today" else "No session yet today",
+                        color = colors.onBackground,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = if (sessionDone) {
+                            "Food and water are recorded separately from training."
+                        } else {
+                            "Open Plan when you are ready to train."
+                        },
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
 
-            Spacer(Modifier.height(22.dp))
-            Text(
-                text = "SEX AT BIRTH",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-            )
+            Spacer(Modifier.height(24.dp))
+            EditorialLabel("Targets")
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                SexChip(
-                    text = "Female",
-                    selected = sex == BiologicalSex.FEMALE,
-                    onClick = { pick(BiologicalSex.FEMALE) },
+                Text(
+                    text = if (targets == null) {
+                        "No targets yet"
+                    } else {
+                        "${NumberFormat.getIntegerInstance(Locale.US).format(targets.calories)} kcal · " +
+                            "${targets.proteinG}P / ${targets.carbsG}C / ${targets.fatG}F"
+                    },
                     modifier = Modifier.weight(1f),
+                    color = colors.onBackground,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                SexChip(
-                    text = "Male",
-                    selected = sex == BiologicalSex.MALE,
-                    onClick = { pick(BiologicalSex.MALE) },
-                    modifier = Modifier.weight(1f),
+                Spacer(Modifier.size(12.dp))
+                FormaTextButton(
+                    text = if (body == null) "Set up" else "Adjust",
+                    onClick = onOpenBody,
+                    color = colors.primary,
                 )
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = if (sex == null) {
-                    "Used only for the maths, never shared."
-                } else {
-                    "Stored on this device. Nothing leaves your phone."
-                },
+                text = "A gentle estimate from your body stats, not a prescription.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(30.dp))
         }
-
-        FormaPrimaryButton(
-            text = "Save targets",
-            enabled = sex != null,
-            onClick = {
-                if (sex != null) {
-                    onSave(
-                        BodyStats(
-                            heightCm = height,
-                            weightKg = weight,
-                            age = age,
-                            sex = sex,
-                        ),
-                    )
-                }
-            },
-        )
-        Spacer(Modifier.height(14.dp))
     }
 }
 
 @Composable
-private fun MacroStat(
-    value: Int?,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = value?.toString() ?: "—",
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.headlineLarge,
-            )
-            Text(
-                text = "G",
-                modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelSmall,
-        )
-    }
-}
-
-@Composable
-private fun Stepper(
-    label: String,
-    value: Int,
-    unit: String,
-    range: IntRange,
-    decrementDescription: String,
-    incrementDescription: String,
-    onChange: (Int) -> Unit,
+private fun CalorieCard(
+    consumed: Int,
+    target: Int,
+    onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(
+    val remaining = target - consumed
+    val progress = if (target <= 0) 0f else (consumed.toFloat() / target).coerceIn(0f, 1f)
+    val format = remember { NumberFormat.getIntegerInstance(Locale.US) }
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.onBackground)
+            .clickable(onClick = onClick)
+            .padding(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column {
+                Text(
+                    text = "EATEN",
+                    color = colors.background.copy(alpha = 0.6f),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = format.format(consumed),
+                        color = colors.background,
+                        style = MaterialTheme.typography.displaySmall,
+                    )
+                    Text(
+                        text = " / ${format.format(target)} KCAL",
+                        modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
+                        color = colors.background.copy(alpha = 0.6f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            Text(
+                text = if (remaining >= 0) {
+                    "${format.format(remaining)}\nLEFT"
+                } else {
+                    "${format.format(-remaining)}\nOVER"
+                },
+                color = Signal,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Meter(
+            progress = progress,
+            track = colors.background.copy(alpha = 0.16f),
+            fill = Signal,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "Tap to adjust your body stats and targets",
+            color = colors.background.copy(alpha = 0.52f),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun FuelSetupCard(onOpenBody: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.55f))
+            .clickable(onClick = onOpenBody)
+            .padding(20.dp),
     ) {
         Text(
-            text = label,
-            modifier = Modifier.weight(1f),
+            text = "FIND YOUR TARGETS",
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
-        StepButton(
-            symbol = "−",
-            description = decrementDescription,
-            enabled = value > range.first,
-            onClick = { onChange((value - 1).coerceIn(range)) },
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Four numbers, then a daily calorie and macro estimate.",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.titleMedium,
         )
-        Row(
-            modifier = Modifier.width(96.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                text = value.toString(),
-                color = colors.onBackground,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                text = unit,
-                modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        StepButton(
-            symbol = "+",
-            description = incrementDescription,
-            enabled = value < range.last,
-            onClick = { onChange((value + 1).coerceIn(range)) },
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "SET UP →",
+            color = colors.primary,
+            style = MaterialTheme.typography.labelMedium,
         )
     }
 }
 
 @Composable
-private fun StepButton(
+private fun MacroRow(
+    label: String,
+    consumed: Int,
+    target: Int,
+) {
+    val colors = MaterialTheme.colorScheme
+    val progress = if (target <= 0) 0f else (consumed.toFloat() / target).coerceIn(0f, 1f)
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                text = label,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                text = "$consumed / $target G",
+                color = colors.onBackground,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Meter(progress = progress, track = colors.outline.copy(alpha = 0.2f), fill = colors.primary)
+    }
+}
+
+@Composable
+private fun WaterCard(
+    waterMl: Int,
+    onAddWater: (Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val progress = (waterMl.toFloat() / DayLog.WaterGoalMl).coerceIn(0f, 1f)
+    val glasses = waterMl / DayLog.WaterStepMl
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.45f))
+            .padding(18.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                EditorialLabel("Water", accent = Moss)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = waterMl.toString(),
+                        color = colors.onBackground,
+                        style = MaterialTheme.typography.headlineLarge,
+                    )
+                    Text(
+                        text = " ML",
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                Text(
+                    text = "$glasses of ${DayLog.WaterGoalMl / DayLog.WaterStepMl} glasses",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                WaterButton(
+                    symbol = "−",
+                    description = "Remove ${DayLog.WaterStepMl} millilitres of water",
+                    enabled = waterMl > 0,
+                    onClick = { onAddWater(-DayLog.WaterStepMl) },
+                )
+                WaterButton(
+                    symbol = "+",
+                    description = "Add ${DayLog.WaterStepMl} millilitres of water",
+                    enabled = waterMl < DayLog.MaxWaterMl,
+                    onClick = { onAddWater(DayLog.WaterStepMl) },
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Meter(progress = progress, track = colors.outline.copy(alpha = 0.2f), fill = Moss)
+    }
+}
+
+@Composable
+private fun WaterButton(
     symbol: String,
     description: String,
     enabled: Boolean,
@@ -354,7 +435,13 @@ private fun StepButton(
     val haptics = LocalHapticFeedback.current
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(46.dp)
+            .clip(CircleShape)
+            .border(
+                width = 1.dp,
+                color = colors.outline.copy(alpha = if (enabled) 0.55f else 0.2f),
+                shape = CircleShape,
+            )
             .clickable(enabled = enabled) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -362,52 +449,104 @@ private fun StepButton(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
+        Text(
+            text = symbol,
+            color = if (enabled) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.4f),
+            style = MaterialTheme.typography.titleLarge,
+        )
+    }
+}
+
+@Composable
+private fun EmptyMeals(onAddMeal: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.35f))
+            .clickable(onClick = onAddMeal)
+            .padding(16.dp),
+    ) {
+        Text(
+            text = "Nothing logged yet.",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = "Add a meal to see calories and macros build up.",
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun MealRow(
+    meal: MealEntry,
+    onRemove: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = meal.name,
+                color = colors.onBackground,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "${meal.calories} kcal · ${meal.proteinG}P / ${meal.carbsG}C / ${meal.fatG}F",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .border(
-                    width = 1.dp,
-                    color = colors.outline.copy(alpha = if (enabled) 0.55f else 0.2f),
-                    shape = CircleShape,
-                ),
+                .clickable(onClick = onRemove)
+                .semantics { contentDescription = "Remove ${meal.name}" },
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = symbol,
-                color = if (enabled) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.4f),
-                style = MaterialTheme.typography.labelLarge,
+                text = "×",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.titleLarge,
             )
         }
     }
 }
 
 @Composable
-private fun SexChip(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun Meter(
+    progress: Float,
+    track: Color,
+    fill: Color,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
     Box(
-        modifier = modifier
-            .height(52.dp)
-            .clip(shape)
-            .background(if (selected) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
-            .border(
-                width = 1.dp,
-                color = if (selected) colors.primary else colors.outline.copy(alpha = 0.55f),
-                shape = shape,
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(CircleShape)
+            .background(track),
     ) {
-        Text(
-            text = text.uppercase(Locale.ENGLISH),
-            color = if (selected) colors.onPrimary else colors.onBackground,
-            style = MaterialTheme.typography.labelLarge,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(fill),
         )
     }
 }

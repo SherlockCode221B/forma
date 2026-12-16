@@ -1,8 +1,10 @@
 package app.forma.domain.plan
 
+import app.forma.domain.model.Equipment
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
 import app.forma.domain.model.Movement
+import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.UserProfile
 import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
@@ -148,6 +150,79 @@ class PlanGeneratorTest {
             workout.movements.any { it == Movement.SQUAT || it == Movement.LUNGE }
         }
         assertTrue(lower.warmUp.any { it.id == ExerciseCatalog.deepSquatHold.id })
+    }
+
+    @Test
+    fun `quiet plans never schedule noisy movements`() {
+        val noisyIds = ExerciseCatalog.all.filter { it.noisy }.map { it.id }.toSet()
+        Goal.entries.forEach { goal ->
+            Experience.entries.forEach { experience ->
+                (2..6).forEach { days ->
+                    listOf(15, 25, 40, 60).forEach { minutes ->
+                        val quiet = profile(
+                            days = days,
+                            minutes = minutes,
+                            experience = experience,
+                            goal = goal,
+                        ).copy(noise = NoiseTolerance.QUIET)
+                        val plan = generator.generate(quiet, weekIndex = 4)
+                        val scheduled = plan.workouts.flatMap { it.exercises + it.warmUp }
+                        assertTrue(
+                            "$goal/$experience/$days/$minutes used a noisy movement",
+                            scheduled.none { it.id in noisyIds },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `bodyweight plans never schedule kit movements`() {
+        val kitIds = ExerciseCatalog.all
+            .filter { it.requires.isNotEmpty() }
+            .map { it.id }
+            .toSet()
+        Goal.entries.forEach { goal ->
+            (2..6).forEach { days ->
+                val plan = generator.generate(profile(days = days, minutes = 60, goal = goal))
+                val scheduled = plan.workouts.flatMap { it.exercises + it.warmUp }
+                assertTrue(
+                    "$goal/$days used equipment without permission",
+                    scheduled.none { it.id in kitIds },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `equipment in the room makes it into the plan`() {
+        val dumbbellIds = ExerciseCatalog.all
+            .filter { Equipment.DUMBBELLS in it.requires }
+            .map { it.id }
+            .toSet()
+        val plan = generator.generate(
+            profile(days = 4, minutes = 40).copy(equipment = setOf(Equipment.DUMBBELLS)),
+        )
+        assertTrue(
+            plan.workouts.flatMap { it.exercises }.any { it.id in dumbbellIds },
+        )
+    }
+
+    @Test
+    fun `quiet fat loss plans still include quiet cardio`() {
+        val quietCardio = setOf(
+            ExerciseCatalog.marchInPlace.id,
+            ExerciseCatalog.stepJack.id,
+        )
+        val plan = generator.generate(
+            profile(goal = Goal.FAT_LOSS, days = 4, minutes = 25)
+                .copy(noise = NoiseTolerance.QUIET),
+            weekIndex = 1,
+        )
+        assertTrue(
+            plan.workouts.flatMap { it.exercises }.any { it.id in quietCardio },
+        )
     }
 
     @Test

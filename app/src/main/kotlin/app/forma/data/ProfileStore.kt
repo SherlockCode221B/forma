@@ -3,6 +3,7 @@ package app.forma.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -14,8 +15,12 @@ import app.forma.domain.export.RestoredBackup
 import app.forma.domain.export.planStartEpochDay
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
+import app.forma.domain.model.Equipment
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.MealEntry
+import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
@@ -54,6 +59,8 @@ class ProfileStore(private val context: Context) {
                 } else {
                     historyOf(values).minOfOrNull { it.epochDay } ?: 0L
                 },
+                equipment = values[Keys.Equipment].toEquipmentSet(),
+                noise = values[Keys.Noise].toEnum(NoiseTolerance.SOME),
             )
         }
     }
@@ -64,6 +71,10 @@ class ProfileStore(private val context: Context) {
 
     val sessions: Flow<List<SessionLog>> = preferences.map { values ->
         historyOf(values)
+    }
+
+    val dayLogs: Flow<List<DayLog>> = preferences.map { values ->
+        dayLogsOf(values)
     }
 
     val bodyStats: Flow<BodyStats?> = preferences.map { values ->
@@ -92,6 +103,8 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.DaysPerWeek] = profile.daysPerWeek
             preferences[Keys.MinutesPerSession] = profile.minutesPerSession
             preferences[Keys.CreatedAt] = profile.createdAtEpochDay
+            preferences[Keys.Equipment] = profile.equipment.joinToString(",") { it.name }
+            preferences[Keys.Noise] = profile.noise.name
         }
     }
 
@@ -132,6 +145,50 @@ class ProfileStore(private val context: Context) {
         }
     }
 
+    suspend fun addMeal(epochDay: Long, meal: MealEntry) {
+        context.profileDataStore.edit { preferences ->
+            val days = dayLogsOf(preferences).toMutableList()
+            val index = days.indexOfFirst { it.epochDay == epochDay }
+            val existing = if (index >= 0) days.removeAt(index) else DayLog(epochDay)
+            val updated = existing.copy(
+                meals = (existing.meals + meal).takeLast(DayLog.MaxMeals),
+            )
+            days.add(updated)
+            writeDayLogs(preferences, days)
+        }
+    }
+
+    suspend fun removeMeal(epochDay: Long, mealId: Long) {
+        context.profileDataStore.edit { preferences ->
+            val days = dayLogsOf(preferences).toMutableList()
+            val index = days.indexOfFirst { it.epochDay == epochDay }
+            if (index < 0) return@edit
+            val updated = days[index].withoutMeal(mealId)
+            if (updated.meals.isEmpty() && updated.waterMl == 0) {
+                days.removeAt(index)
+            } else {
+                days[index] = updated
+            }
+            writeDayLogs(preferences, days)
+        }
+    }
+
+    suspend fun addWater(epochDay: Long, deltaMl: Int) {
+        context.profileDataStore.edit { preferences ->
+            val days = dayLogsOf(preferences).toMutableList()
+            val index = days.indexOfFirst { it.epochDay == epochDay }
+            val existing = if (index >= 0) days.removeAt(index) else DayLog(epochDay)
+            val water = (existing.waterMl + deltaMl)
+                .coerceIn(0, DayLog.MaxWaterMl)
+            if (water == 0 && existing.meals.isEmpty()) {
+                writeDayLogs(preferences, days)
+                return@edit
+            }
+            days.add(existing.copy(waterMl = water))
+            writeDayLogs(preferences, days)
+        }
+    }
+
     suspend fun clear() {
         context.profileDataStore.edit { it.clear() }
     }
@@ -147,12 +204,23 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.DaysPerWeek] = backup.profile.daysPerWeek
             preferences[Keys.MinutesPerSession] = backup.profile.minutesPerSession
             preferences[Keys.CreatedAt] = backup.planStartEpochDay(LocalDate.now())
+            preferences[Keys.Equipment] = backup.profile.equipment.joinToString(",") { it.name }
+            preferences[Keys.Noise] = backup.profile.noise.name
 
             backup.body?.let { stats ->
                 preferences[Keys.HeightCm] = stats.heightCm
                 preferences[Keys.WeightKg] = stats.weightKg
                 preferences[Keys.Age] = stats.age
                 preferences[Keys.Sex] = stats.sex.name
+            }
+
+            if (backup.days.isNotEmpty()) {
+                writeDayLogs(
+                    preferences,
+                    backup.days
+                        .filter { it.meals.isNotEmpty() || it.waterMl > 0 }
+                        .sortedByDescending { it.epochDay },
+                )
             }
 
             val history = backup.sessions
@@ -191,6 +259,30 @@ class ProfileStore(private val context: Context) {
         )
     }
 
+    private fun dayLogsOf(preferences: Preferences): List<DayLog> =
+        TrackingCodec.decode(preferences[Keys.DayLogs])
+            .sortedByDescending { it.epochDay }
+
+    private fun writeDayLogs(preferences: MutablePreferences, days: List<DayLog>) {
+        val ordered = days
+            .filter { it.meals.isNotEmpty() || it.waterMl > 0 }
+            .sortedByDescending { it.epochDay }
+            .take(TrackingCodec.MaxDays)
+        if (ordered.isEmpty()) {
+            preferences[Keys.DayLogs] = ""
+        } else {
+            preferences[Keys.DayLogs] = TrackingCodec.encode(ordered)
+        }
+    }
+
+    private fun String?.toEquipmentSet(): Set<Equipment> =
+        this.orEmpty()
+            .split(',')
+            .mapNotNull { value ->
+                runCatching { Equipment.valueOf(value.trim()) }.getOrNull()
+            }
+            .toSet()
+
     private inline fun <reified T : Enum<T>> String?.toEnum(fallback: T): T =
         this?.let { value -> runCatching { enumValueOf<T>(value) }.getOrNull() } ?: fallback
 
@@ -202,10 +294,13 @@ class ProfileStore(private val context: Context) {
         val DaysPerWeek = intPreferencesKey("days_per_week")
         val MinutesPerSession = intPreferencesKey("minutes_per_session")
         val CreatedAt = longPreferencesKey("created_at")
+        val Equipment = stringPreferencesKey("equipment")
+        val Noise = stringPreferencesKey("noise")
         val LastWorkoutId = stringPreferencesKey("last_workout_id")
         val LastSessionDay = longPreferencesKey("last_session_day")
         val LastSessionSets = intPreferencesKey("last_session_sets")
         val Sessions = stringPreferencesKey("sessions")
+        val DayLogs = stringPreferencesKey("day_logs")
         val HeightCm = intPreferencesKey("height_cm")
         val WeightKg = intPreferencesKey("weight_kg")
         val Age = intPreferencesKey("age")

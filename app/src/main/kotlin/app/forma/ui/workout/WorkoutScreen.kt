@@ -580,7 +580,7 @@ private fun restClock(seconds: Int): String {
 private fun restSecondsFor(movement: Movement): Int = when (movement) {
     Movement.MOBILITY -> 30
     Movement.CARDIO, Movement.CORE, Movement.PLANK -> 45
-    Movement.SQUAT, Movement.HINGE, Movement.PUSH, Movement.LUNGE -> 90
+    Movement.SQUAT, Movement.HINGE, Movement.PUSH, Movement.PULL, Movement.LUNGE -> 90
 }
 
 @Composable

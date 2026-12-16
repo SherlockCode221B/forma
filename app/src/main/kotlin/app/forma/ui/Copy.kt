@@ -1,8 +1,10 @@
 package app.forma.ui
 
+import app.forma.domain.model.Equipment
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
 import app.forma.domain.model.Movement
+import app.forma.domain.model.NoiseTolerance
 import java.time.DayOfWeek
 
 val Goal.title: String
@@ -41,12 +43,39 @@ val Movement.label: String
     get() = when (this) {
         Movement.SQUAT -> "SQUAT"
         Movement.PUSH -> "PUSH"
+        Movement.PULL -> "PULL"
         Movement.HINGE -> "HINGE"
         Movement.LUNGE -> "LUNGE"
         Movement.PLANK -> "PLANK"
         Movement.CORE -> "CORE"
         Movement.MOBILITY -> "MOBILITY"
         Movement.CARDIO -> "CARDIO"
+    }
+
+val Equipment.title: String
+    get() = when (this) {
+        Equipment.BANDS -> "Bands"
+        Equipment.DUMBBELLS -> "Dumbbells"
+        Equipment.GYM -> "Full gym"
+    }
+
+val Equipment.subtitle: String
+    get() = when (this) {
+        Equipment.BANDS -> "Loop or tube band in the room."
+        Equipment.DUMBBELLS -> "A pair you can lift safely."
+        Equipment.GYM -> "Machines, cables, and free weights."
+    }
+
+val NoiseTolerance.title: String
+    get() = when (this) {
+        NoiseTolerance.QUIET -> "Keep it quiet"
+        NoiseTolerance.SOME -> "Some noise is fine"
+    }
+
+val NoiseTolerance.subtitle: String
+    get() = when (this) {
+        NoiseTolerance.QUIET -> "No jumping, no thudding, neighbours safe."
+        NoiseTolerance.SOME -> "A little impact is allowed."
     }
 
 val DayOfWeek.shortLabel: String

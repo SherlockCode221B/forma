@@ -2,8 +2,12 @@ package app.forma.domain.export
 
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
+import app.forma.domain.model.Equipment
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.MealEntry
+import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
@@ -14,6 +18,7 @@ data class RestoredBackup(
     val profile: UserProfile,
     val body: BodyStats?,
     val sessions: List<SessionLog>,
+    val days: List<DayLog> = emptyList(),
 )
 
 /**
@@ -40,7 +45,7 @@ object BackupImport {
      * files that could not plausibly be a Forma backup. Two years of sessions
      * with full exercise snapshots still fit comfortably.
      */
-    const val MaxChars: Int = 2_000_000
+    const val MaxChars: Int = 2_500_000
 
     private const val AppName = "Forma"
     private const val CurrentFormat = 1
@@ -58,8 +63,14 @@ object BackupImport {
             val sessionValues = root["sessions"] as? List<*> ?: emptyList<Any?>()
             val sessions = sessionValues
                 .mapNotNull { (it as? Map<*, *>)?.toSession() }
+            val dayValues = root["days"] as? List<*> ?: emptyList<Any?>()
+            val days = dayValues
+                .mapNotNull { (it as? Map<*, *>)?.toDayLog() }
+                .sortedByDescending { it.epochDay }
+                .distinctBy { it.epochDay }
+                .take(730)
 
-            RestoredBackup(profile = profile, body = body, sessions = sessions)
+            RestoredBackup(profile = profile, body = body, sessions = sessions, days = days)
         }.getOrNull()
     }
 
@@ -75,6 +86,11 @@ object BackupImport {
             daysPerWeek = days,
             minutesPerSession = minutes,
             createdAtEpochDay = date("startedOn")?.toEpochDay() ?: 0L,
+            equipment = (this["equipment"] as? List<*>)
+                .orEmpty()
+                .mapNotNull { (it as? String)?.toEnum<Equipment>() }
+                .toSet(),
+            noise = string("noise")?.toEnum<NoiseTolerance>() ?: NoiseTolerance.SOME,
         )
     }
 
@@ -112,6 +128,36 @@ object BackupImport {
         return SessionExercise(name = name, sets = sets, reps = reps)
     }
 
+    private fun Map<*, *>.toDayLog(): DayLog? {
+        val epochDay = date("date")?.toEpochDay()?.takeIf { it > 0L } ?: return null
+        val water = int("waterMl")?.takeIf { it in 0..DayLog.MaxWaterMl } ?: return null
+        val meals = (this["meals"] as? List<*>)
+            .orEmpty()
+            .mapNotNull { (it as? Map<*, *>)?.toMeal() }
+            .take(DayLog.MaxMeals)
+        if (meals.isEmpty() && water == 0) return null
+        return DayLog(epochDay = epochDay, meals = meals, waterMl = water)
+    }
+
+    private fun Map<*, *>.toMeal(): MealEntry? {
+        val id = long("id")?.takeIf { it > 0L } ?: return null
+        val name = string("name")?.trim().orEmpty()
+            .take(DayLog.MaxNameLength)
+            .takeIf { it.isNotBlank() } ?: return null
+        val calories = int("kcal")?.takeIf { it in 0..DayLog.MaxMealCalories } ?: return null
+        val protein = int("protein")?.takeIf { it in 0..DayLog.MaxMacroGrams } ?: 0
+        val carbs = int("carbs")?.takeIf { it in 0..DayLog.MaxMacroGrams } ?: 0
+        val fat = int("fat")?.takeIf { it in 0..DayLog.MaxMacroGrams } ?: 0
+        return MealEntry(
+            id = id,
+            name = name,
+            calories = calories,
+            proteinG = protein,
+            carbsG = carbs,
+            fatG = fat,
+        )
+    }
+
     private fun Map<*, *>.string(key: String): String? = this[key] as? String
 
     private fun Map<*, *>.int(key: String): Int? {
@@ -119,6 +165,13 @@ object BackupImport {
         if (value % 1.0 != 0.0) return null
         if (value < Int.MIN_VALUE.toDouble() || value > Int.MAX_VALUE.toDouble()) return null
         return value.toInt()
+    }
+
+    private fun Map<*, *>.long(key: String): Long? {
+        val value = this[key] as? Double ?: return null
+        if (value % 1.0 != 0.0) return null
+        if (value < Long.MIN_VALUE.toDouble() || value > Long.MAX_VALUE.toDouble()) return null
+        return value.toLong()
     }
 
     private fun Map<*, *>.date(key: String): LocalDate? =

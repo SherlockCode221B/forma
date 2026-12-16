@@ -47,32 +47,42 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.BiologicalSex
+import app.forma.domain.model.BodyStats
+import app.forma.domain.model.Equipment
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.UserProfile
-import app.forma.ui.subtitle
-import app.forma.ui.title
+import app.forma.ui.body.BodyEditor
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.formaContentWidth
+import app.forma.ui.subtitle
+import app.forma.ui.title
 import java.time.LocalDate
 
-private const val LastStep = 4
+private const val LastStep = 7
 
 @Composable
 fun OnboardingScreen(
-    onComplete: (UserProfile) -> Unit,
+    onComplete: (UserProfile, BodyStats) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initial: UserProfile? = null,
+    initialBody: BodyStats? = null,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var direction by remember { mutableIntStateOf(1) }
@@ -80,15 +90,40 @@ fun OnboardingScreen(
     var experienceName by rememberSaveable { mutableStateOf(initial?.experience?.name) }
     var days by rememberSaveable { mutableStateOf(initial?.daysPerWeek) }
     var minutes by rememberSaveable { mutableStateOf(initial?.minutesPerSession) }
+    var kitCsv by rememberSaveable {
+        mutableStateOf(initial?.equipment?.joinToString(",") { it.name }.orEmpty())
+    }
+    var noiseName by rememberSaveable { mutableStateOf(initial?.noise?.name) }
+    var sexName by rememberSaveable { mutableStateOf(initialBody?.sex?.name) }
+    var height by rememberSaveable {
+        mutableIntStateOf((initialBody?.heightCm ?: 175).coerceIn(BodyStats.HeightCm))
+    }
+    var weight by rememberSaveable {
+        mutableIntStateOf((initialBody?.weightKg ?: 75).coerceIn(BodyStats.WeightKg))
+    }
+    var age by rememberSaveable {
+        mutableIntStateOf((initialBody?.age ?: 30).coerceIn(BodyStats.Age))
+    }
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
 
     val goal = goalName?.let { runCatching { Goal.valueOf(it) }.getOrNull() }
     val experience = experienceName?.let { runCatching { Experience.valueOf(it) }.getOrNull() }
+    val kit = remember(kitCsv) {
+        kitCsv.split(',')
+            .mapNotNull { value -> runCatching { Equipment.valueOf(value.trim()) }.getOrNull() }
+            .toSet()
+    }
+    val noise = noiseName?.let { runCatching { NoiseTolerance.valueOf(it) }.getOrNull() }
+    val sex = sexName?.let { runCatching { BiologicalSex.valueOf(it) }.getOrNull() }
+
     val canContinue = when (step) {
         0 -> goal != null
         1 -> experience != null
         2 -> days != null
         3 -> minutes != null
+        4 -> true
+        5 -> noise != null
+        6 -> sex != null
         else -> true
     }
 
@@ -99,6 +134,11 @@ fun OnboardingScreen(
             direction = -1
             step -= 1
         }
+    }
+
+    fun toggleKit(equipment: Equipment) {
+        val next = if (equipment in kit) kit - equipment else kit + equipment
+        kitCsv = next.joinToString(",") { it.name }
     }
 
     BackHandler(onBack = ::goBack)
@@ -125,7 +165,7 @@ fun OnboardingScreen(
         ) {
             FormaWordmark()
             Text(
-                text = "${(step + 1).toString().padStart(2, '0')} / 05",
+                text = "${(step + 1).toString().padStart(2, '0')} / 08",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
             )
@@ -233,9 +273,71 @@ fun OnboardingScreen(
                             )
                         }
 
-                        else -> {
+                        4 -> {
                             QuestionHeader(
                                 index = "05",
+                                question = "What do you have to train with?",
+                                helper = "Pick everything within reach. Your body is always enough.",
+                            )
+                            Spacer(Modifier.height(20.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                KitRow(
+                                    title = "Nothing but me",
+                                    subtitle = "Bodyweight only. The floor and a wall are enough.",
+                                    selected = kit.isEmpty(),
+                                    onClick = { kitCsv = "" },
+                                )
+                                Equipment.entries.forEach { equipment ->
+                                    KitRow(
+                                        title = equipment.title,
+                                        subtitle = equipment.subtitle,
+                                        selected = equipment in kit,
+                                        onClick = { toggleKit(equipment) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(18.dp))
+                            Text(
+                                text = when {
+                                    kit.isEmpty() -> "A bodyweight plan. Simple, quiet, portable."
+                                    else -> "The plan will use ${kit.sortedBy { it.ordinal }.joinToString(" + ") { it.title.lowercase() }}."
+                                },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+
+                        5 -> ChoiceStep(
+                            index = "06",
+                            question = "Can your sessions make some noise?",
+                            helper = "This is about the room under you, not your effort.",
+                            options = NoiseTolerance.entries.map { it.title to it.subtitle },
+                            selectedIndex = noise?.ordinal,
+                            onSelect = { noiseName = NoiseTolerance.entries[it].name },
+                        )
+
+                        6 -> {
+                            QuestionHeader(
+                                index = "07",
+                                question = "A few numbers for the fuel maths.",
+                                helper = "Only the calorie estimate uses these. Never shared.",
+                            )
+                            Spacer(Modifier.height(18.dp))
+                            BodyEditor(
+                                sex = sex,
+                                age = age,
+                                heightCm = height,
+                                weightKg = weight,
+                                onSex = { sexName = it.name },
+                                onAge = { age = it },
+                                onHeight = { height = it },
+                                onWeight = { weight = it },
+                            )
+                        }
+
+                        else -> {
+                            QuestionHeader(
+                                index = "08",
                                 question = "What should we call you?",
                                 helper = "Optional. It only ever lives on this device.",
                             )
@@ -244,7 +346,7 @@ fun OnboardingScreen(
                                 name = name,
                                 onNameChange = { name = it.take(24) },
                             )
-                            Spacer(Modifier.height(28.dp))
+                            Spacer(Modifier.height(26.dp))
                             Text(
                                 text = "YOUR STARTING POINT",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -256,6 +358,27 @@ fun OnboardingScreen(
                             SummaryRow("EXPERIENCE", experience?.title ?: "—")
                             EditorialRule()
                             SummaryRow("WEEK", "${days ?: "—"} days · ${minutes ?: "—"} min")
+                            EditorialRule()
+                            SummaryRow(
+                                "KIT",
+                                if (kit.isEmpty()) {
+                                    "Bodyweight"
+                                } else {
+                                    kit.sortedBy { it.ordinal }.joinToString(" + ") { it.title }
+                                },
+                            )
+                            EditorialRule()
+                            SummaryRow("NOISE", noise?.title ?: "—")
+                            EditorialRule()
+                            SummaryRow(
+                                "BODY",
+                                "${height} cm · ${weight} kg · ${age} yrs · " +
+                                    when (sex) {
+                                        BiologicalSex.FEMALE -> "female"
+                                        BiologicalSex.MALE -> "male"
+                                        null -> "—"
+                                    },
+                            )
                         }
                     }
                 }
@@ -267,15 +390,29 @@ fun OnboardingScreen(
             enabled = canContinue,
             onClick = {
                 if (step == LastStep) {
-                    val profile = UserProfile(
-                        name = name.trim(),
-                        goal = goal ?: Goal.STRENGTH,
-                        experience = experience ?: Experience.NEW,
-                        daysPerWeek = days ?: 3,
-                        minutesPerSession = minutes ?: 25,
-                        createdAtEpochDay = initial?.createdAtEpochDay ?: LocalDate.now().toEpochDay(),
-                    )
-                    onComplete(profile)
+                    val chosenSex = sex
+                    if (chosenSex != null) {
+                        val profile = UserProfile(
+                            name = name.trim(),
+                            goal = goal ?: Goal.STRENGTH,
+                            experience = experience ?: Experience.NEW,
+                            daysPerWeek = days ?: 3,
+                            minutesPerSession = minutes ?: 25,
+                            createdAtEpochDay = initial?.createdAtEpochDay
+                                ?: LocalDate.now().toEpochDay(),
+                            equipment = kit,
+                            noise = noise ?: NoiseTolerance.SOME,
+                        )
+                        onComplete(
+                            profile,
+                            BodyStats(
+                                heightCm = height,
+                                weightKg = weight,
+                                age = age,
+                                sex = chosenSex,
+                            ),
+                        )
+                    }
                 } else {
                     direction = 1
                     step += 1
@@ -371,6 +508,10 @@ private fun ChoiceRow(
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
+            .semantics {
+                role = Role.RadioButton
+                this.selected = selected
+            }
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -411,6 +552,78 @@ private fun ChoiceRow(
                         .size(6.dp)
                         .clip(CircleShape)
                         .background(colors.onPrimary),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KitRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) colors.onBackground else colors.background)
+            .border(
+                width = 1.dp,
+                color = if (selected) colors.onBackground else colors.outline.copy(alpha = 0.42f),
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .semantics {
+                role = Role.Checkbox
+                this.selected = selected
+            }
+            .padding(horizontal = 18.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = if (selected) colors.background else colors.onBackground,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = if (selected) {
+                    colors.background.copy(alpha = 0.66f)
+                } else {
+                    colors.onSurfaceVariant
+                },
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (selected) colors.primary else colors.outline.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Text(
+                    text = "✓",
+                    color = colors.onPrimary,
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
         }
@@ -501,6 +714,10 @@ private fun NumberCard(
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
+            .semantics {
+                role = Role.RadioButton
+                this.selected = selected
+            }
             .padding(horizontal = 10.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -586,6 +803,8 @@ private fun SummaryRow(label: String, value: String) {
             text = value,
             color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

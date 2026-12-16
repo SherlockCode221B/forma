@@ -7,6 +7,7 @@ internal val Movement.patternLabel: String
     get() = when (this) {
         Movement.SQUAT -> "Squat"
         Movement.PUSH -> "Push"
+        Movement.PULL -> "Pull"
         Movement.HINGE -> "Hinge"
         Movement.LUNGE -> "Lunge"
         Movement.PLANK -> "Plank"
@@ -32,6 +33,11 @@ internal val Movement.formNotes: List<String>
             "Push the hips back before the knees bend.",
             "Keep the spine long and the ribs quiet.",
             "Finish with glutes, not by arching the lower back.",
+        )
+        Movement.PULL -> listOf(
+            "Start from a dead hang with the shoulders active.",
+            "Pull the elbows down and back, not the chin forward.",
+            "Lower under control instead of dropping.",
         )
         Movement.LUNGE -> listOf(
             "Step back quietly to a soft landing.",

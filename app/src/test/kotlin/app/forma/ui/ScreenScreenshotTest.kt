@@ -14,24 +14,30 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
+import app.forma.domain.model.DayLog
 import app.forma.domain.model.Experience
 import app.forma.domain.model.Goal
+import app.forma.domain.model.MealEntry
 import app.forma.domain.model.Movement
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
+import app.forma.ui.body.BodyScreen
 import app.forma.ui.diary.DiaryScreen
 import app.forma.ui.erase.EraseScreen
 import app.forma.ui.fuel.FuelScreen
+import app.forma.ui.fuel.LogMealScreen
 import app.forma.ui.home.HomeScreen
 import app.forma.ui.onboarding.OnboardingScreen
+import app.forma.ui.plan.PlanScreen
 import app.forma.ui.theme.FormaTheme
 import app.forma.ui.welcome.WelcomeScreen
 import app.forma.ui.workout.ExerciseDetailScreen
 import app.forma.ui.workout.SessionCompleteScreen
 import app.forma.ui.workout.WorkoutScreen
+import app.forma.ui.you.YouScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.LocalDate
 import org.junit.Rule
@@ -56,6 +62,13 @@ class ScreenScreenshotTest {
         minutesPerSession = 25,
         createdAtEpochDay = LocalDate.now().toEpochDay(),
     )
+    private val sampleBody = BodyStats(
+        heightCm = 172,
+        weightKg = 68,
+        age = 31,
+        sex = BiologicalSex.FEMALE,
+    )
+
     private val plan = PlanGenerator().generate(profile)
 
     @Test
@@ -71,14 +84,14 @@ class ScreenScreenshotTest {
     @Test
     fun onboardingGoal() {
         capture("onboarding-goal") {
-            OnboardingScreen(onComplete = {}, onBack = {})
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
         }
     }
 
     @Test
     fun onboardingPrefilled() {
         capture("onboarding-prefilled") {
-            OnboardingScreen(onComplete = {}, onBack = {}, initial = profile)
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {}, initial = profile)
         }
     }
 
@@ -91,7 +104,7 @@ class ScreenScreenshotTest {
                 choose("Getting back")
             },
         ) {
-            OnboardingScreen(onComplete = {}, onBack = {})
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
         }
     }
 
@@ -104,7 +117,7 @@ class ScreenScreenshotTest {
                 choose("4")
             },
         ) {
-            OnboardingScreen(onComplete = {}, onBack = {})
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
         }
     }
 
@@ -117,7 +130,43 @@ class ScreenScreenshotTest {
                 choose("25")
             },
         ) {
-            OnboardingScreen(onComplete = {}, onBack = {})
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
+        }
+    }
+
+    @Test
+    fun onboardingEquipment() {
+        capture(
+            "onboarding-equipment",
+            prepare = { reachEquipment() },
+        ) {
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
+        }
+    }
+
+    @Test
+    fun onboardingNoise() {
+        capture(
+            "onboarding-noise",
+            prepare = {
+                reachNoise()
+                choose("Keep it quiet")
+            },
+        ) {
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
+        }
+    }
+
+    @Test
+    fun onboardingBody() {
+        capture(
+            "onboarding-body",
+            prepare = {
+                reachBody()
+                choose("MALE")
+            },
+        ) {
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
         }
     }
 
@@ -131,7 +180,7 @@ class ScreenScreenshotTest {
                 composeRule.waitForIdle()
             },
         ) {
-            OnboardingScreen(onComplete = {}, onBack = {})
+            OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
         }
     }
 
@@ -270,35 +319,92 @@ class ScreenScreenshotTest {
         capture("fuel") {
             FuelScreen(
                 profile = profile,
-                saved = BodyStats(
-                    heightCm = 172,
-                    weightKg = 68,
-                    age = 31,
-                    sex = BiologicalSex.FEMALE,
-                ),
-                onSave = {},
-                onClose = {},
+                body = sampleBody,
+                targets = NutritionCalculator.targets(profile, sampleBody),
+                todayLog = DayLog(epochDay = LocalDate.now().toEpochDay()),
+                sessionDone = false,
+                onAddMeal = {},
+                onRemoveMeal = {},
+                onAddWater = {},
+                onOpenBody = {},
             )
         }
     }
 
     @Test
-    fun fuelBody() {
+    fun fuelLogged() {
         capture(
-            "fuel-body",
+            "fuel-logged",
             prepare = {
-                composeRule.onNodeWithText("SEX AT BIRTH").performScrollTo()
+                composeRule.onNodeWithText("TODAY'S MEALS").performScrollTo()
                 composeRule.waitForIdle()
             },
         ) {
             FuelScreen(
                 profile = profile,
-                saved = BodyStats(
-                    heightCm = 172,
-                    weightKg = 68,
-                    age = 31,
-                    sex = BiologicalSex.FEMALE,
+                body = sampleBody,
+                targets = NutritionCalculator.targets(profile, sampleBody),
+                todayLog = DayLog(
+                    epochDay = LocalDate.now().toEpochDay(),
+                    meals = listOf(
+                        MealEntry(
+                            id = 1L,
+                            name = "Oats and berries",
+                            calories = 420,
+                            proteinG = 18,
+                            carbsG = 62,
+                            fatG = 10,
+                        ),
+                        MealEntry(
+                            id = 2L,
+                            name = "Chicken rice bowl",
+                            calories = 680,
+                            proteinG = 44,
+                            carbsG = 78,
+                            fatG = 18,
+                        ),
+                    ),
+                    waterMl = 1500,
                 ),
+                sessionDone = true,
+                onAddMeal = {},
+                onRemoveMeal = {},
+                onAddWater = {},
+                onOpenBody = {},
+            )
+        }
+    }
+
+    @Test
+    fun fuelSetup() {
+        capture("fuel-setup") {
+            FuelScreen(
+                profile = profile,
+                body = null,
+                targets = null,
+                todayLog = DayLog(epochDay = LocalDate.now().toEpochDay()),
+                sessionDone = false,
+                onAddMeal = {},
+                onRemoveMeal = {},
+                onAddWater = {},
+                onOpenBody = {},
+            )
+        }
+    }
+
+    @Test
+    fun logMeal() {
+        capture("log-meal") {
+            LogMealScreen(onSave = {}, onClose = {})
+        }
+    }
+
+    @Test
+    fun bodyScreen() {
+        capture("body") {
+            BodyScreen(
+                profile = profile,
+                saved = sampleBody,
                 onSave = {},
                 onClose = {},
             )
@@ -306,18 +412,71 @@ class ScreenScreenshotTest {
     }
 
     @Test
-    fun fuelDark() {
-        capture("fuel-dark", dark = true) {
-            FuelScreen(
+    fun plan() {
+        capture("plan") {
+            PlanScreen(
                 profile = profile,
-                saved = BodyStats(
-                    heightCm = 180,
-                    weightKg = 80,
-                    age = 30,
-                    sex = BiologicalSex.MALE,
-                ),
-                onSave = {},
-                onClose = {},
+                plan = plan,
+                sessions = sampleSessions(),
+                onStartWorkout = {},
+                onRenewPlan = {},
+                onEditProfile = {},
+            )
+        }
+    }
+
+    @Test
+    fun planDark() {
+        capture("plan-dark", dark = true) {
+            PlanScreen(
+                profile = profile,
+                plan = plan,
+                sessions = sampleSessions(),
+                onStartWorkout = {},
+                onRenewPlan = {},
+                onEditProfile = {},
+            )
+        }
+    }
+
+    @Test
+    fun you() {
+        capture(
+            "you",
+            prepare = {
+                composeRule.onNodeWithText("BACKUP & PRIVACY").performScrollTo()
+                composeRule.waitForIdle()
+            },
+        ) {
+            YouScreen(
+                profile = profile,
+                plan = plan,
+                sessions = sampleSessions(),
+                body = sampleBody,
+                streak = 4,
+                onEditProfile = {},
+                onOpenBody = {},
+                onExport = {},
+                onRestore = {},
+                onErase = {},
+            )
+        }
+    }
+
+    @Test
+    fun youDark() {
+        capture("you-dark", dark = true) {
+            YouScreen(
+                profile = profile,
+                plan = plan,
+                sessions = sampleSessions(),
+                body = sampleBody,
+                streak = 4,
+                onEditProfile = {},
+                onOpenBody = {},
+                onExport = {},
+                onRestore = {},
+                onErase = {},
             )
         }
     }
@@ -591,9 +750,26 @@ class ScreenScreenshotTest {
         continueStep()
     }
 
-    private fun reachName() {
+    private fun reachEquipment() {
         reachMinutes()
         choose("25")
+        continueStep()
+    }
+
+    private fun reachNoise() {
+        reachEquipment()
+        continueStep()
+    }
+
+    private fun reachBody() {
+        reachNoise()
+        choose("Some noise is fine")
+        continueStep()
+    }
+
+    private fun reachName() {
+        reachBody()
+        choose("FEMALE")
         continueStep()
     }
 

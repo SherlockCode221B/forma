@@ -2,7 +2,6 @@ package app.forma.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,13 +29,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.DayLog
 import app.forma.domain.model.MacroTargets
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
 import app.forma.domain.model.UserProfile
 import app.forma.domain.model.Workout
 import app.forma.domain.plan.PlanProgress
-import app.forma.ui.shortLabel
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.FigurePose
@@ -44,18 +43,20 @@ import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
 import app.forma.ui.components.MotionFigure
+import app.forma.ui.components.TrainingWeekStrip
 import app.forma.ui.components.figurePose
 import app.forma.ui.components.formaContentWidth
 import app.forma.ui.components.rememberToday
 import app.forma.ui.label
+import app.forma.ui.shortLabel
 import app.forma.ui.theme.Signal
 import app.forma.ui.theme.Volt
+import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
-import java.text.NumberFormat
 import java.util.Locale
 
 private val CardInk = Color(0xFF141411)
@@ -72,9 +73,8 @@ fun HomeScreen(
     streak: Int = 0,
     onRenewPlan: () -> Unit = {},
     onOpenFuel: () -> Unit = {},
-    onOpenLog: () -> Unit = {},
-    onEditProfile: () -> Unit = {},
-    onEraseRequest: () -> Unit = {},
+    onOpenPlan: () -> Unit = {},
+    todayLog: DayLog? = null,
     today: LocalDate = rememberToday(),
 ) {
     val colors = MaterialTheme.colorScheme
@@ -88,6 +88,8 @@ fun HomeScreen(
     val keptWorkoutId = lastSession
         ?.takeIf { it.epochDay == today.toEpochDay() }
         ?.workoutId
+    val keptToday = keptWorkoutId != null
+    val day = todayLog ?: DayLog(today.toEpochDay())
 
     Box(
         modifier = modifier
@@ -131,7 +133,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(Modifier.height(34.dp))
+            Spacer(Modifier.height(30.dp))
             EditorialLabel(greeting(profile.name))
             Spacer(Modifier.height(10.dp))
             Text(
@@ -147,9 +149,13 @@ fun HomeScreen(
             ) {
                 Text(
                     text = plan.subtitle,
+                    modifier = Modifier.weight(1f),
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.size(10.dp))
                 Text(
                     text = if (planComplete) {
                         "PLAN COMPLETE"
@@ -161,8 +167,8 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
-            WeekStrip(
+            Spacer(Modifier.height(22.dp))
+            TrainingWeekStrip(
                 today = today,
                 monday = monday,
                 plan = plan,
@@ -191,7 +197,7 @@ fun HomeScreen(
                 NextBlockCard(onRenew = onRenewPlan)
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(26.dp))
             EditorialLabel(
                 if (currentWorkout != null) "Today / ${today.dayOfWeek.shortLabel}" else "Next up",
                 accent = Signal,
@@ -204,27 +210,32 @@ fun HomeScreen(
                 onStart = { onStartWorkout(nextWorkout) },
             )
 
-            Spacer(Modifier.height(30.dp))
-            EditorialLabel("Fuel", accent = Signal)
-            Spacer(Modifier.height(10.dp))
-            if (targets != null) {
-                FuelTargets(targets = targets, onClick = onOpenFuel)
-            } else {
-                FuelSetup(onClick = onOpenFuel)
+            Spacer(Modifier.height(26.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EditorialLabel("Today's numbers", accent = Signal)
+                FormaTextButton(text = "Open fuel", onClick = onOpenFuel)
             }
+            Spacer(Modifier.height(8.dp))
+            TodayNumbers(
+                targets = targets,
+                day = day,
+                sessionDone = keptToday,
+                onOpenFuel = onOpenFuel,
+                onOpenPlan = onOpenPlan,
+            )
 
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(26.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 EditorialLabel("The week")
-                Text(
-                    text = "${plan.workouts.size} sessions",
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                FormaTextButton(text = "Open plan", onClick = onOpenPlan)
             }
             Spacer(Modifier.height(6.dp))
             EditorialRule()
@@ -238,29 +249,11 @@ fun HomeScreen(
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             }
 
-            Spacer(Modifier.height(20.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FormaTextButton(text = "Training log", onClick = onOpenLog)
-                FormaTextButton(text = "Edit my plan", onClick = onEditProfile)
-            }
-
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = "“The plan is a promise you keep to yourself.”",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
-            )
-
-            Spacer(Modifier.height(24.dp))
-            FormaTextButton(
-                text = "Erase my data",
-                onClick = onEraseRequest,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(32.dp))
         }
@@ -268,104 +261,75 @@ fun HomeScreen(
 }
 
 @Composable
-private fun FuelTargets(
-    targets: MacroTargets,
-    onClick: () -> Unit,
+private fun TodayNumbers(
+    targets: MacroTargets?,
+    day: DayLog,
+    sessionDone: Boolean,
+    onOpenFuel: () -> Unit,
+    onOpenPlan: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val calories = remember(targets.calories) {
-        NumberFormat.getIntegerInstance(Locale.US).format(targets.calories)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(colors.surfaceVariant.copy(alpha = 0.55f))
-            .clickable(onClick = onClick)
-            .padding(18.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = calories,
-                    color = colors.onBackground,
-                    style = MaterialTheme.typography.headlineLarge,
-                )
-                Text(
-                    text = "KCAL / DAY",
-                    modifier = Modifier.padding(start = 7.dp, bottom = 4.dp),
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-            Text(
-                text = "EDIT",
-                color = colors.primary,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            MacroFigure(letter = "P", grams = targets.proteinG)
-            MacroFigure(letter = "C", grams = targets.carbsG)
-            MacroFigure(letter = "F", grams = targets.fatG)
-        }
-    }
-}
-
-@Composable
-private fun MacroFigure(
-    letter: String,
-    grams: Int,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(
-            text = letter,
-            color = colors.primary,
-            style = MaterialTheme.typography.labelSmall,
-        )
-        Spacer(Modifier.size(5.dp))
-        Text(
-            text = "$grams g",
-            color = colors.onBackground,
-            style = MaterialTheme.typography.titleSmall,
-        )
-    }
-}
-
-@Composable
-private fun FuelSetup(onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+    val format = remember { NumberFormat.getIntegerInstance(Locale.US) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.5f)),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "Find your daily targets",
-                color = colors.onBackground,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "Calories and macros from your body stats",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        Spacer(Modifier.size(12.dp))
+        NumberCell(
+            value = format.format(day.calories),
+            unit = if (targets == null) "KCAL" else "OF ${format.format(targets.calories)}",
+            label = "FUEL",
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpenFuel),
+        )
+        NumberCell(
+            value = day.waterMl.toString(),
+            unit = "ML",
+            label = "WATER",
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpenFuel),
+        )
+        NumberCell(
+            value = if (sessionDone) "KEPT" else "—",
+            unit = if (sessionDone) "TODAY" else "SESSION",
+            label = "TRAIN",
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpenPlan),
+        )
+    }
+}
+
+@Composable
+private fun NumberCell(
+    value: String,
+    unit: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+    ) {
         Text(
-            text = "SET UP",
+            text = value,
+            color = colors.onBackground,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = unit,
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = label,
             color = colors.primary,
             style = MaterialTheme.typography.labelSmall,
         )
@@ -406,82 +370,6 @@ private fun NextBlockCard(onRenew: () -> Unit) {
             color = colors.onPrimary,
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-}
-
-@Composable
-private fun WeekStrip(
-    today: LocalDate,
-    monday: LocalDate,
-    plan: TrainingPlan,
-    completedDay: DayOfWeek?,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        DayOfWeek.entries.forEach { day ->
-            val date = monday.plusDays((day.value - 1).toLong())
-            val hasWorkout = plan.workouts.any { it.day == day }
-            val isToday = today.dayOfWeek == day
-            val isKept = completedDay == day
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Text(
-                    text = day.shortLabel,
-                    color = if (isToday) colors.onBackground else colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                isKept -> colors.primary
-                                isToday -> colors.onBackground
-                                else -> Color.Transparent
-                            },
-                        )
-                        .then(
-                            if (hasWorkout && !isToday && !isKept) {
-                                Modifier.border(
-                                    width = 1.dp,
-                                    color = colors.outline.copy(alpha = 0.55f),
-                                    shape = CircleShape,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = date.dayOfMonth.toString(),
-                        color = when {
-                            isKept -> colors.onPrimary
-                            isToday -> colors.background
-                            else -> colors.onBackground
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                hasWorkout -> colors.primary
-                                else -> Color.Transparent
-                            },
-                        ),
-                )
-            }
-        }
     }
 }
 
