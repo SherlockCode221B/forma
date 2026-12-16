@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +41,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,25 +69,40 @@ fun LogMealScreen(
     onSave: (MealEntry) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    initial: MealEntry? = null,
+    suggestions: List<MealEntry> = emptyList(),
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
 
-    var kind by rememberSaveable { mutableIntStateOf(0) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var kcalText by rememberSaveable { mutableStateOf("") }
-    var proteinText by rememberSaveable { mutableStateOf("") }
-    var carbsText by rememberSaveable { mutableStateOf("") }
-    var fatText by rememberSaveable { mutableStateOf("") }
-    var saved by rememberSaveable { mutableStateOf(false) }
-    var discardOpen by rememberSaveable { mutableStateOf(false) }
+    val editing = initial != null
+    val initialName = initial?.name.orEmpty()
+    val initialKcal = initial?.calories?.toString().orEmpty()
+    val initialProtein = initial?.proteinG?.takeIf { it > 0 }?.toString().orEmpty()
+    val initialCarbs = initial?.carbsG?.takeIf { it > 0 }?.toString().orEmpty()
+    val initialFat = initial?.fatG?.takeIf { it > 0 }?.toString().orEmpty()
+    val initialKind = remember(initial?.id) {
+        MealKinds.indexOfFirst { it.equals(initial?.name, ignoreCase = true) }.coerceAtLeast(0)
+    }
+
+    var kind by rememberSaveable(initial?.id) { mutableIntStateOf(initialKind) }
+    var name by rememberSaveable(initial?.id) { mutableStateOf(initialName) }
+    var kcalText by rememberSaveable(initial?.id) { mutableStateOf(initialKcal) }
+    var proteinText by rememberSaveable(initial?.id) { mutableStateOf(initialProtein) }
+    var carbsText by rememberSaveable(initial?.id) { mutableStateOf(initialCarbs) }
+    var fatText by rememberSaveable(initial?.id) { mutableStateOf(initialFat) }
+    var saved by rememberSaveable(initial?.id) { mutableStateOf(false) }
+    var discardOpen by rememberSaveable(initial?.id) { mutableStateOf(false) }
 
     val kcal = kcalText.toIntOrNull()?.coerceIn(0, DayLog.MaxMealCalories) ?: 0
     val canSave = kcal > 0 && !saved
-    val dirty = !saved && (
+    val dirty = !saved && if (editing) {
+        name != initialName || kcalText != initialKcal || proteinText != initialProtein ||
+            carbsText != initialCarbs || fatText != initialFat
+    } else {
         name.isNotBlank() || kcalText.isNotBlank() || proteinText.isNotBlank() ||
             carbsText.isNotBlank() || fatText.isNotBlank()
-        )
+    }
 
     fun requestClose() {
         if (dirty) discardOpen = true else onClose()
@@ -122,7 +139,7 @@ fun LogMealScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(16.dp))
-            EditorialLabel("Fuel / add meal")
+            EditorialLabel(if (editing) "Fuel / edit meal" else "Fuel / add meal")
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "WHAT DID\nYOU EAT?",
@@ -131,32 +148,70 @@ fun LogMealScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "A quick estimate is enough. You can delete it later.",
+                text = if (editing) {
+                    "Adjust the estimate or macros, then save."
+                } else {
+                    "A quick estimate is enough. You can delete it later."
+                },
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = "MEAL",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-            )
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KindChip("Breakfast", kind == 0, Modifier.weight(1f)) { kind = 0 }
-                    KindChip("Lunch", kind == 1, Modifier.weight(1f)) { kind = 1 }
+            if (!editing) {
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    text = "MEAL",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        KindChip("Breakfast", kind == 0, Modifier.weight(1f)) { kind = 0 }
+                        KindChip("Lunch", kind == 1, Modifier.weight(1f)) { kind = 1 }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        KindChip("Dinner", kind == 2, Modifier.weight(1f)) { kind = 2 }
+                        KindChip("Snack", kind == 3, Modifier.weight(1f)) { kind = 3 }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KindChip("Dinner", kind == 2, Modifier.weight(1f)) { kind = 2 }
-                    KindChip("Snack", kind == 3, Modifier.weight(1f)) { kind = 3 }
+            }
+
+            if (!editing && suggestions.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = "RECENT",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    suggestions.forEach { meal ->
+                        QuickChip(
+                            text = "${meal.name.take(18)} · ${meal.calories} kcal",
+                            onClick = {
+                                name = meal.name.take(DayLog.MaxNameLength)
+                                kcalText = meal.calories
+                                    .coerceIn(0, DayLog.MaxMealCalories)
+                                    .toString()
+                                proteinText = meal.proteinG.takeIf { it > 0 }?.toString().orEmpty()
+                                carbsText = meal.carbsG.takeIf { it > 0 }?.toString().orEmpty()
+                                fatText = meal.fatG.takeIf { it > 0 }?.toString().orEmpty()
+                                focusManager.clearFocus()
+                            },
+                        )
+                    }
                 }
             }
 
             Spacer(Modifier.height(22.dp))
             Text(
-                text = "NAME (OPTIONAL)",
+                text = if (editing) "NAME" else "NAME (OPTIONAL)",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -164,7 +219,9 @@ fun LogMealScreen(
             BasicTextField(
                 value = name,
                 onValueChange = { name = it.take(DayLog.MaxNameLength) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Meal name" },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onBackground),
                 cursorBrush = SolidColor(colors.primary),
@@ -194,7 +251,9 @@ fun LogMealScreen(
                 onValueChange = { value ->
                     kcalText = value.filter(Char::isDigit).take(5)
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Calories" },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.displayLarge.copy(
                     color = colors.onBackground,
@@ -269,7 +328,7 @@ fun LogMealScreen(
         }
 
         FormaPrimaryButton(
-            text = "Add to today",
+            text = if (editing) "Save changes" else "Add to today",
             enabled = canSave,
             onClick = {
                 if (!saved && kcal > 0) {
@@ -278,7 +337,7 @@ fun LogMealScreen(
                         .ifBlank { MealKinds[kind] }
                     onSave(
                         MealEntry(
-                            id = newMealId(),
+                            id = initial?.id ?: newMealId(),
                             name = finalName,
                             calories = kcal,
                             proteinG = proteinText.toIntOrNull()
@@ -410,6 +469,7 @@ private fun MacroField(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(colors.surfaceVariant.copy(alpha = 0.45f))
+                .semantics { contentDescription = "$label grams" }
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             singleLine = true,
             textStyle = MaterialTheme.typography.titleMedium.copy(

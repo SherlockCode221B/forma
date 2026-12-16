@@ -738,6 +738,116 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun tappingAMealOpensTheEditorAndWaterGoalIsAcknowledged() {
+        val meal = MealEntry(7L, "Porridge", 380, 14, 58, 9)
+        var edited: MealEntry? = null
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                FuelScreen(
+                    profile = profile,
+                    body = sampleBody,
+                    targets = NutritionCalculator.targets(profile, sampleBody),
+                    todayLog = DayLog(
+                        epochDay = LocalDate.now().toEpochDay(),
+                        meals = listOf(meal),
+                        waterMl = DayLog.WaterGoalMl,
+                    ),
+                    sessionDone = false,
+                    onAddMeal = {},
+                    onRemoveMeal = {},
+                    onEditMeal = { edited = it },
+                    onAddWater = {},
+                    onOpenBody = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Porridge").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(meal, edited)
+        composeRule.onNodeWithText("Daily goal reached · 8 glasses")
+            .performScrollTo()
+            .assertExists()
+    }
+
+    @Test
+    fun editingAMealPrefillsAndKeepsItsId() {
+        val original = MealEntry(42L, "Porridge", 380, 14, 58, 9)
+        var saved: MealEntry? = null
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                LogMealScreen(
+                    initial = original,
+                    onSave = { saved = it },
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Save changes").assertExists()
+        composeRule.onNodeWithText("Add to today").assertDoesNotExist()
+        // Field order: name, calories, protein, carbs, fat.
+        composeRule.onAllNodes(hasSetTextAction())[1].performTextReplacement("500")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Save changes").performClick()
+        composeRule.waitForIdle()
+        val result = saved
+        assertEquals(42L, result?.id)
+        assertEquals("Porridge", result?.name)
+        assertEquals(500, result?.calories)
+        assertEquals(14, result?.proteinG)
+        assertEquals(58, result?.carbsG)
+        assertEquals(9, result?.fatG)
+    }
+
+    @Test
+    fun recentMealQuickPickFillsTheFormAndSavesAsANewMeal() {
+        val previous = MealEntry(9L, "Porridge", 380, 14, 58, 9)
+        var saved: MealEntry? = null
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                LogMealScreen(
+                    onSave = { saved = it },
+                    onClose = {},
+                    suggestions = listOf(previous),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Porridge · 380 kcal").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add to today").performClick()
+        composeRule.waitForIdle()
+        val result = saved
+        assertEquals("Porridge", result?.name)
+        assertEquals(380, result?.calories)
+        assertEquals(14, result?.proteinG)
+        assertEquals(58, result?.carbsG)
+        assertEquals(9, result?.fatG)
+        assert(result?.id != previous.id)
+    }
+
+    @Test
+    fun closingAnUntouchedMealEditorDoesNotAskToDiscard() {
+        var closes = 0
+        val original = MealEntry(42L, "Porridge", 380, 14, 58, 9)
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                LogMealScreen(
+                    initial = original,
+                    onSave = {},
+                    onClose = { closes += 1 },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard this meal?").assertDoesNotExist()
+        assertEquals(1, closes)
+    }
+
+    @Test
     fun bodyAsksBeforeDiscardingChanges() {
         var closes = 0
         composeRule.setContent {

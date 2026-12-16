@@ -48,6 +48,7 @@ import app.forma.domain.export.ProfileExport
 import app.forma.domain.history.StreakCalculator
 import app.forma.domain.model.DayLog
 import app.forma.domain.model.MealEntry
+import app.forma.domain.model.recentMeals
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.domain.plan.PlanProgress
@@ -90,6 +91,7 @@ fun FormaApp(
     var interviewOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
     var mealOpen by rememberSaveable { mutableStateOf(false) }
+    var editingMealId by rememberSaveable { mutableStateOf<Long?>(null) }
     var bodyOpen by rememberSaveable { mutableStateOf(false) }
     var tabName by rememberSaveable { mutableStateOf(AppTab.TODAY.name) }
     val tab = runCatching { AppTab.valueOf(tabName) }.getOrDefault(AppTab.TODAY)
@@ -199,6 +201,7 @@ fun FormaApp(
                 val sessionDone = remember(sessions, today) {
                     sessions.any { it.epochDay == today.toEpochDay() }
                 }
+                val mealSuggestions = remember(dayLogs) { recentMeals(dayLogs) }
                 val workout = activeWorkoutId?.let { id ->
                     plan.workouts.firstOrNull { it.id == id }
                 }
@@ -262,18 +265,34 @@ fun FormaApp(
                             eraseOpen = false
                             tabName = AppTab.TODAY.name
                             removedMeal = null
+                            mealOpen = false
+                            editingMealId = null
+                            bodyOpen = false
                             finishedSets = null
                             finishedEpochDay = null
                             viewModel.eraseEverything()
                         },
                     )
                 } else if (mealOpen) {
+                    val editingMeal = editingMealId?.let { id ->
+                        todayLog.meals.firstOrNull { it.id == id }
+                    }
                     LogMealScreen(
+                        initial = editingMeal,
+                        suggestions = mealSuggestions,
                         onSave = { meal ->
-                            viewModel.addMeal(today.toEpochDay(), meal)
+                            if (editingMeal != null) {
+                                viewModel.updateMeal(today.toEpochDay(), meal)
+                            } else {
+                                viewModel.addMeal(today.toEpochDay(), meal)
+                            }
                             mealOpen = false
+                            editingMealId = null
                         },
-                        onClose = { mealOpen = false },
+                        onClose = {
+                            mealOpen = false
+                            editingMealId = null
+                        },
                     )
                 } else if (bodyOpen) {
                     BodyScreen(
@@ -351,7 +370,14 @@ fun FormaApp(
                                     todayLog = todayLog,
                                     sessionDone = sessionDone,
                                     today = today,
-                                    onAddMeal = { mealOpen = true },
+                                    onAddMeal = {
+                                        editingMealId = null
+                                        mealOpen = true
+                                    },
+                                    onEditMeal = { meal ->
+                                        editingMealId = meal.id
+                                        mealOpen = true
+                                    },
                                     onRemoveMeal = { id ->
                                         val meal = todayLog.meals.firstOrNull { it.id == id }
                                         if (meal != null) {
@@ -417,6 +443,10 @@ fun FormaApp(
                     pendingRestore = null
                     interviewOpen = false
                     removedMeal = null
+                    mealOpen = false
+                    editingMealId = null
+                    bodyOpen = false
+                    eraseOpen = false
                     finishedSets = null
                     finishedEpochDay = null
                     activeWorkoutId = null

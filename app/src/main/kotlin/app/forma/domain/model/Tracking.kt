@@ -29,6 +29,20 @@ data class DayLog(
     fun withoutMeal(id: Long): DayLog =
         copy(meals = meals.filterNot { it.id == id })
 
+    /** Replaces a meal with the same id in place, or appends a new one. */
+    fun withMeal(meal: MealEntry): DayLog {
+        val existing = meals.indexOfFirst { it.id == meal.id }
+        return if (existing >= 0) {
+            copy(
+                meals = meals.mapIndexed { index, current ->
+                    if (index == existing) meal else current
+                },
+            )
+        } else {
+            copy(meals = (meals + meal).takeLast(MaxMeals))
+        }
+    }
+
     companion object {
         const val WaterStepMl: Int = 250
         const val WaterGoalMl: Int = 2_000
@@ -38,4 +52,19 @@ data class DayLog(
         const val MaxMacroGrams: Int = 500
         const val MaxNameLength: Int = 40
     }
+}
+
+/**
+ * The most recent distinct meals across the log, newest first, for one-tap
+ * re-logging. Two entries with the same name and calories count as repeats.
+ */
+fun recentMeals(days: List<DayLog>, limit: Int = 6): List<MealEntry> {
+    if (limit <= 0) return emptyList()
+    return days.asSequence()
+        .sortedByDescending { it.epochDay }
+        .flatMap { it.meals.asReversed().asSequence() }
+        .filter { it.calories > 0 && it.name.isNotBlank() }
+        .distinctBy { it.name.trim().lowercase() to it.calories }
+        .take(limit)
+        .toList()
 }

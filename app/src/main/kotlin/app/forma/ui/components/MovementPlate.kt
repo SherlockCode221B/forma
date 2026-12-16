@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forma.ui.theme.Signal
@@ -60,6 +61,7 @@ fun MovementPlate(
                     Modifier.clickable(
                         interactionSource = interactionSource,
                         indication = null,
+                        role = Role.Button,
                         onClick = onClick,
                     )
                 } else {

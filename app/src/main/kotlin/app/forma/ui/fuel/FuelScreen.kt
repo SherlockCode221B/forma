@@ -72,6 +72,7 @@ fun FuelScreen(
     onAddWater: (Int) -> Unit,
     onOpenBody: () -> Unit,
     modifier: Modifier = Modifier,
+    onEditMeal: (MealEntry) -> Unit = {},
     today: LocalDate = LocalDate.now(),
 ) {
     val colors = MaterialTheme.colorScheme
@@ -161,9 +162,19 @@ fun FuelScreen(
             if (todayLog.meals.isEmpty()) {
                 EmptyMeals(onAddMeal = onAddMeal)
             } else {
+                Text(
+                    text = "Tap a meal to adjust it.",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(6.dp))
                 EditorialRule()
                 todayLog.meals.forEach { meal ->
-                    MealRow(meal = meal, onRemove = { onRemoveMeal(meal.id) })
+                    MealRow(
+                        meal = meal,
+                        onEdit = { onEditMeal(meal) },
+                        onRemove = { onRemoveMeal(meal.id) },
+                    )
                     EditorialRule(color = colors.outline.copy(alpha = 0.24f))
                 }
             }
@@ -422,8 +433,12 @@ private fun WaterCard(
                     )
                 }
                 Text(
-                    text = "$glasses of ${DayLog.WaterGoalMl / DayLog.WaterStepMl} glasses",
-                    color = colors.onSurfaceVariant,
+                    text = if (waterMl >= DayLog.WaterGoalMl) {
+                        "Daily goal reached · $glasses glasses"
+                    } else {
+                        "$glasses of ${DayLog.WaterGoalMl / DayLog.WaterStepMl} glasses"
+                    },
+                    color = if (waterMl >= DayLog.WaterGoalMl) colors.primary else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -519,16 +534,32 @@ private fun EmptyMeals(onAddMeal: () -> Unit) {
 @Composable
 private fun MealRow(
     meal: MealEntry,
+    onEdit: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val editInteraction = remember { MutableInteractionSource() }
+    val removeInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .pressDown(editInteraction, pressedScale = 0.985f)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(
+                    interactionSource = editInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onEdit,
+                )
+                .semantics { contentDescription = "Edit ${meal.name}" }
+                .padding(vertical = 8.dp),
+        ) {
             Text(
                 text = meal.name,
                 color = colors.onBackground,
@@ -545,14 +576,13 @@ private fun MealRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .pressDown(interactionSource, pressedScale = 0.92f)
+                .pressDown(removeInteraction, pressedScale = 0.92f)
                 .clip(CircleShape)
                 .clickable(
-                    interactionSource = interactionSource,
+                    interactionSource = removeInteraction,
                     indication = null,
                     role = Role.Button,
                     onClick = onRemove,

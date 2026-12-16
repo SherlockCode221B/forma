@@ -58,7 +58,7 @@ themes, all rendered on the JVM without a device.
   a row.
 - **Fuel tracking** — calorie and protein/carb/fat targets from height, weight,
   age, and training load, plus a daily log of meals (calories, optional macros,
-  quick-add chips, delete with undo) and water (hold-to-repeat ±250 ml) against
+  quick-add chips, edit any meal, delete with undo) and water (hold-to-repeat ±250 ml) against
   a gentle 2 L goal. No food database and no cloud; you type a quick estimate.
 - **Erase everything** — remove the profile, body stats, training log, meals,
   and water in one confirmed action from the You tab.

@@ -158,6 +158,16 @@ class ProfileStore(private val context: Context) {
         }
     }
 
+    suspend fun updateMeal(epochDay: Long, meal: MealEntry) {
+        context.profileDataStore.edit { preferences ->
+            val days = dayLogsOf(preferences).toMutableList()
+            val index = days.indexOfFirst { it.epochDay == epochDay }
+            val existing = if (index >= 0) days.removeAt(index) else DayLog(epochDay)
+            days.add(existing.withMeal(meal))
+            writeDayLogs(preferences, days)
+        }
+    }
+
     suspend fun removeMeal(epochDay: Long, mealId: Long) {
         context.profileDataStore.edit { preferences ->
             val days = dayLogsOf(preferences).toMutableList()

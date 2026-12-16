@@ -131,6 +131,12 @@ class FormaViewModel(
         }
     }
 
+    fun updateMeal(epochDay: Long, meal: MealEntry) {
+        viewModelScope.launch {
+            profileStore.updateMeal(epochDay, meal)
+        }
+    }
+
     fun removeMeal(epochDay: Long, mealId: Long) {
         viewModelScope.launch {
             profileStore.removeMeal(epochDay, mealId)

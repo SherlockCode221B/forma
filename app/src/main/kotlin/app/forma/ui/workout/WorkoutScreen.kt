@@ -119,9 +119,10 @@ fun WorkoutScreen(
         if (restRemaining == 0) return@LaunchedEffect
         while (restRemaining > 0) {
             delay(1_000)
-            restRemaining -= 1
+            // The rest can be skipped or cleared by logging a set mid-delay.
+            if (restRemaining > 0) restRemaining -= 1
         }
-        if (restTotal > 0) {
+        if (restRemaining == 0 && restTotal > 0) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
@@ -345,6 +346,7 @@ fun WorkoutScreen(
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
+                            role = Role.Button,
                         ) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             guideIndex = dotIndex
@@ -527,6 +529,7 @@ private fun WarmUpRow(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(vertical = 14.dp),
