@@ -4,6 +4,8 @@ import app.forma.domain.model.BodyStats
 import app.forma.domain.model.DayLog
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
+import app.forma.domain.model.WeightTrend
 import java.time.LocalDate
 
 /**
@@ -21,11 +23,13 @@ object ProfileExport {
         sessions: List<SessionLog>,
         today: LocalDate = LocalDate.now(),
         days: List<DayLog> = emptyList(),
+        weights: List<WeightEntry> = emptyList(),
     ): String {
         val ordered = sessions.sortedByDescending { it.epochDay }
         val orderedDays = days
             .filter { it.meals.isNotEmpty() || it.waterMl > 0 }
             .sortedByDescending { it.epochDay }
+        val orderedWeights = WeightTrend.normalize(weights)
         return buildString {
             append("{\n")
             append("  \"app\": \"Forma\",\n")
@@ -56,6 +60,20 @@ object ProfileExport {
                 append("    \"age\": ${body.age},\n")
                 append("    \"sex\": ${quote(body.sex.name)}\n")
                 append("  }")
+            }
+            append(",\n")
+            append("  \"weights\": ")
+            if (orderedWeights.isEmpty()) {
+                append("[]")
+            } else {
+                append("[\n")
+                orderedWeights.forEachIndexed { index, entry ->
+                    val date = LocalDate.ofEpochDay(entry.epochDay)
+                    append("    {\"date\": \"$date\", \"weightKg\": ${entry.weightKg}}")
+                    if (index != orderedWeights.lastIndex) append(',')
+                    append('\n')
+                }
+                append("  ]")
             }
             append(",\n")
             append("  \"days\": ")
@@ -92,6 +110,9 @@ object ProfileExport {
                     append("    {\"date\": \"$date\", ")
                     append("\"workoutId\": ${quote(session.workoutId)}, ")
                     append("\"sets\": ${session.loggedSets}")
+                    if (session.durationSec > 0) {
+                        append(", \"durationSec\": ${session.durationSec.coerceIn(1, SessionLog.MaxDurationSec)}")
+                    }
                     if (session.workoutTitle.isNotBlank()) {
                         append(", \"title\": ${quote(session.workoutTitle)}")
                     }

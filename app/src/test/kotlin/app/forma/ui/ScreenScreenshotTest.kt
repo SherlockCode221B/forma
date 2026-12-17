@@ -24,6 +24,7 @@ import app.forma.domain.model.Movement
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
 import app.forma.domain.nutrition.NutritionCalculator
 import app.forma.domain.plan.PlanGenerator
 import app.forma.ui.body.BodyScreen
@@ -407,10 +408,17 @@ class ScreenScreenshotTest {
 
     @Test
     fun bodyScreen() {
+        val today = LocalDate.now().toEpochDay()
         capture("body") {
             BodyScreen(
                 profile = profile,
                 saved = sampleBody,
+                weightHistory = listOf(
+                    WeightEntry(today - 28, 71),
+                    WeightEntry(today - 18, 70),
+                    WeightEntry(today - 9, 69),
+                    WeightEntry(today, sampleBody.weightKg),
+                ),
                 onSave = {},
                 onClose = {},
             )
@@ -903,14 +911,127 @@ class ScreenScreenshotTest {
         composeRule.onNodeWithText(plan.workouts.first().title).assertDoesNotExist()
     }
 
+    @Test
+    fun workoutShowsStopwatchFromWarmUp() {
+        val workout = plan.workouts.first()
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                WorkoutScreen(workout = workout, onExit = {}, onFinished = { _, _ -> })
+            }
+        }
+        composeRule.waitForIdle()
+        val prefix = "${workout.day.name.take(3)} · "
+        composeRule.onNodeWithText(prefix, substring = true).assertExists()
+        composeRule.onNodeWithText("Start set one").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(prefix, substring = true).assertExists()
+    }
+
+    @Test
+    fun finishedSessionShowsRecordedMinutes() {
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                SessionCompleteScreen(
+                    workout = plan.workouts.first(),
+                    loggedSets = 9,
+                    durationSec = 1_545,
+                    onDone = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("26").assertExists()
+        composeRule.onNodeWithText("MIN TAKEN").assertExists()
+    }
+
+    @Test
+    fun diaryShowsWeeklyVolumeAndDuration() {
+        val day = LocalDate.now().minusDays(1)
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                DiaryScreen(
+                    plan = plan,
+                    sessions = listOf(
+                        SessionLog(
+                            workoutId = plan.workouts.first().id,
+                            epochDay = day.toEpochDay(),
+                            loggedSets = 9,
+                            durationSec = 1_545,
+                        ),
+                    ),
+                    onExport = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("LAST 8 WEEKS").assertExists()
+        composeRule.onNodeWithText("26 MIN").assertExists()
+    }
+
+    @Test
+    fun emptyDiaryHasNoWeeklyChart() {
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                DiaryScreen(plan = plan, sessions = emptyList(), onExport = {}, onClose = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("LAST 8 WEEKS").assertDoesNotExist()
+    }
+
+    @Test
+    fun bodyShowsWeightTrendAndChange() {
+        val today = LocalDate.now()
+        val first = today.minusDays(21)
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                BodyScreen(
+                    profile = profile,
+                    saved = sampleBody,
+                    onSave = {},
+                    onClose = {},
+                    weightHistory = listOf(
+                        WeightEntry(first.toEpochDay(), 71),
+                        WeightEntry(today.toEpochDay(), 68),
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val firstDate = first.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
+        composeRule.onNodeWithText("−3 kg since $firstDate").assertExists()
+        composeRule.onNodeWithText("2 check-ins").assertExists()
+    }
+
+    @Test
+    fun bodyShowsFirstCheckInHint() {
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                BodyScreen(
+                    profile = profile,
+                    saved = sampleBody,
+                    onSave = {},
+                    onClose = {},
+                    weightHistory = listOf(
+                        WeightEntry(LocalDate.now().toEpochDay(), sampleBody.weightKg),
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("First check-in").assertExists()
+        composeRule.onNodeWithText("Save a new weight to start the trend.").assertExists()
+    }
+
     private fun sampleSessions(): List<SessionLog> {
         val today = LocalDate.now()
         return listOf(
-            SessionLog(plan.workouts[0].id, today.toEpochDay(), 9),
-            SessionLog(plan.workouts[1 % plan.workouts.size].id, today.minusDays(2).toEpochDay(), 12),
-            SessionLog(plan.workouts[2 % plan.workouts.size].id, today.minusDays(4).toEpochDay(), 8),
-            SessionLog(plan.workouts[0].id, today.minusDays(9).toEpochDay(), 10),
-            SessionLog(plan.workouts[1 % plan.workouts.size].id, today.minusDays(12).toEpochDay(), 7),
+            SessionLog(plan.workouts[0].id, today.toEpochDay(), 9, durationSec = 1_545),
+            SessionLog(plan.workouts[1 % plan.workouts.size].id, today.minusDays(2).toEpochDay(), 12, durationSec = 2_190),
+            SessionLog(plan.workouts[2 % plan.workouts.size].id, today.minusDays(4).toEpochDay(), 8, durationSec = 1_320),
+            SessionLog(plan.workouts[0].id, today.minusDays(9).toEpochDay(), 10, durationSec = 1_680),
+            SessionLog(plan.workouts[1 % plan.workouts.size].id, today.minusDays(12).toEpochDay(), 7, durationSec = 1_110),
         )
     }
 
@@ -920,14 +1041,14 @@ class ScreenScreenshotTest {
             name = "workout",
             prepare = { startWarmUp() },
         ) {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = { _, _ -> })
         }
     }
 
     @Test
     fun workoutWarmUp() {
         capture("workout-warm-up") {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = { _, _ -> })
         }
     }
 
@@ -941,7 +1062,7 @@ class ScreenScreenshotTest {
                 composeRule.waitForIdle()
             },
         ) {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = { _, _ -> })
         }
     }
 
@@ -957,7 +1078,7 @@ class ScreenScreenshotTest {
                 composeRule.waitForIdle()
             },
         ) {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = { _, _ -> })
         }
     }
 
@@ -968,7 +1089,7 @@ class ScreenScreenshotTest {
                 WorkoutScreen(
                     workout = plan.workouts.first(),
                     onExit = {},
-                    onFinished = {},
+                    onFinished = { _, _ -> },
                 )
             }
         }
@@ -993,7 +1114,7 @@ class ScreenScreenshotTest {
                 WorkoutScreen(
                     workout = plan.workouts.first(),
                     onExit = { exits += 1 },
-                    onFinished = {},
+                    onFinished = { _, _ -> },
                 )
             }
         }
@@ -1022,7 +1143,7 @@ class ScreenScreenshotTest {
             dark = true,
             prepare = { startWarmUp() },
         ) {
-            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = {})
+            WorkoutScreen(workout = plan.workouts.first(), onExit = {}, onFinished = { _, _ -> })
         }
     }
 
@@ -1032,6 +1153,7 @@ class ScreenScreenshotTest {
             SessionCompleteScreen(
                 workout = plan.workouts.first(),
                 loggedSets = 9,
+                durationSec = 1_545,
                 onDone = {},
             )
         }

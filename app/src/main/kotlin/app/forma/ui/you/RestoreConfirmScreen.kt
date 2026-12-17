@@ -106,7 +106,7 @@ fun RestoreConfirmScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Restoring replaces the profile, log, meals, and water on this phone. It cannot be undone.",
+                text = "Restoring replaces the profile, body stats, weight history, log, meals, and water on this phone. It cannot be undone.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -139,6 +139,13 @@ fun RestoreConfirmScreen(
                 "BODY",
                 backup.body?.let { "${it.heightCm} cm · ${it.weightKg} kg · ${it.age} yrs" } ?: "Not set",
             )
+            if (backup.weightHistory.isNotEmpty()) {
+                RestoreRow(
+                    "WEIGHTS",
+                    "${backup.weightHistory.size} " +
+                        "check-in${if (backup.weightHistory.size == 1) "" else "s"}",
+                )
+            }
 
             Spacer(Modifier.height(22.dp))
             Box(

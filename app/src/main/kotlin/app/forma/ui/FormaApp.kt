@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,9 +86,11 @@ fun FormaApp(
     val bodyStats by viewModel.bodyStats.collectAsStateWithLifecycle()
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val dayLogs by viewModel.dayLogs.collectAsStateWithLifecycle()
+    val weightHistory by viewModel.weightHistory.collectAsStateWithLifecycle()
     var activeWorkoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var finishedSets by rememberSaveable { mutableStateOf<Int?>(null) }
     var finishedEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var finishedDurationSec by rememberSaveable { mutableIntStateOf(0) }
     var interviewOpen by rememberSaveable { mutableStateOf(false) }
     var eraseOpen by rememberSaveable { mutableStateOf(false) }
     var mealOpen by rememberSaveable { mutableStateOf(false) }
@@ -214,6 +217,7 @@ fun FormaApp(
                             sessions = sessions,
                             today = today,
                             days = dayLogs,
+                            weights = weightHistory,
                         ),
                     )
                     exportLauncher.launch("forma-$today.json")
@@ -235,9 +239,11 @@ fun FormaApp(
                         workout = workout,
                         loggedSets = finishedSets ?: 0,
                         epochDay = finishedEpochDay ?: today.toEpochDay(),
+                        durationSec = finishedDurationSec,
                         onDone = {
                             finishedSets = null
                             finishedEpochDay = null
+                            finishedDurationSec = 0
                             activeWorkoutId = null
                         },
                     )
@@ -246,14 +252,16 @@ fun FormaApp(
                         workout = workout,
                         onExit = {
                             finishedEpochDay = null
+                            finishedDurationSec = 0
                             activeWorkoutId = null
                         },
-                        onFinished = { logged ->
+                        onFinished = { logged, durationSec ->
                             // A fast double tap must not write the session twice.
                             if (finishedSets == null) {
                                 val epochDay = LocalDate.now().toEpochDay()
-                                viewModel.recordSession(workout, logged, epochDay)
+                                viewModel.recordSession(workout, logged, epochDay, durationSec)
                                 finishedEpochDay = epochDay
+                                finishedDurationSec = durationSec
                                 finishedSets = logged
                             }
                         },
@@ -270,6 +278,7 @@ fun FormaApp(
                             bodyOpen = false
                             finishedSets = null
                             finishedEpochDay = null
+                            finishedDurationSec = 0
                             viewModel.eraseEverything()
                         },
                     )
@@ -298,6 +307,7 @@ fun FormaApp(
                     BodyScreen(
                         profile = current.profile,
                         saved = bodyStats,
+                        weightHistory = weightHistory,
                         onSave = { stats ->
                             viewModel.saveBodyStats(stats)
                             bodyOpen = false
@@ -345,6 +355,7 @@ fun FormaApp(
                                     onStartWorkout = {
                                         finishedSets = null
                                         finishedEpochDay = null
+                                        finishedDurationSec = 0
                                         activeWorkoutId = it.id
                                     },
                                 )
@@ -357,6 +368,7 @@ fun FormaApp(
                                     onStartWorkout = {
                                         finishedSets = null
                                         finishedEpochDay = null
+                                        finishedDurationSec = 0
                                         activeWorkoutId = it.id
                                     },
                                     onRenewPlan = { viewModel.renewPlan(current.profile) },
@@ -449,6 +461,7 @@ fun FormaApp(
                     eraseOpen = false
                     finishedSets = null
                     finishedEpochDay = null
+                    finishedDurationSec = 0
                     activeWorkoutId = null
                     tabName = AppTab.TODAY.name
                     viewModel.restoreBackup(backup) {

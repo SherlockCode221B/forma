@@ -38,30 +38,36 @@ themes, all rendered on the JVM without a device.
   returns to Today first.
 - **A workout player** — a guided warm-up chosen from the day's patterns, an
   animated side-view figure, exercise stats, coach cue, tappable set logging,
-  and a rest countdown between sets that can be skipped and buzzes when it
-  ends. The screen stays awake while you train.
+  a live session stopwatch, and a rest countdown between sets that can be
+  skipped and buzzes when it ends. The screen stays awake while you train.
 - **A form guide** — tap the drawing or any exercise in the list for a larger
   animation, the coaching cue, and three durable form notes.
-- **Session completion** — log the work, see the totals, cool down with three
-  mobility moves, and return to a plan that says "kept today" on the week strip.
-- **A training log** — every finished session with its date, sets, and workout,
-  grouped by month, a month-at-a-glance grid of kept days, plus lifetime
-  session, set, and day counts. Tap a session to see the movements and
-  prescriptions you logged. Stored on device and capped so the app stays small.
-- **A take-it-with-you export** — write the profile, body stats, session
-  history, meals, and water to a readable JSON file through the system picker.
-  No storage permission, no account, and no cloud.
+- **Session completion** — log the work, see the totals and the time taken,
+  cool down with three mobility moves, and return to a plan that says "kept
+  today" on the week strip.
+- **A training log** — every finished session with its date, sets, time taken,
+  and workout, grouped by month, a month-at-a-glance grid of kept days, an
+  eight-week sets chart, plus lifetime session, set, and day counts. Tap a
+  session to see the movements and prescriptions you logged. Stored on device
+  and capped so the app stays small.
+- **A take-it-with-you export** — write the profile, body stats, weight
+  history, session history (including duration), meals, and water to a readable
+  JSON file through the system picker. No storage permission, no account, and
+  no cloud.
 - **Restore on a new device** — pick a Forma backup, see exactly what it
   contains, and confirm before it replaces the data on this phone. The file is
   read on device; nothing is uploaded.
 - **A streak** — consecutive kept days, shown on the plan once you have two in
   a row.
+- **Body weight trend** — every changed weight saved from the body editor is
+  recorded as a check-in; the body screen shows the latest weight, change
+  since the first check-in, and a sparkline over time.
 - **Fuel tracking** — calorie and protein/carb/fat targets from height, weight,
   age, and training load, plus a daily log of meals (calories, optional macros,
   quick-add chips, edit any meal, delete with undo) and water (hold-to-repeat ±250 ml) against
   a gentle 2 L goal. No food database and no cloud; you type a quick estimate.
-- **Erase everything** — remove the profile, body stats, training log, meals,
-  and water in one confirmed action from the You tab.
+- **Erase everything** — remove the profile, body stats, weight history,
+  training log, meals, and water in one confirmed action from the You tab.
 - **A composed wide layout** — on tablets and unfolded foldables the editorial
   column stays centred at a readable measure while backgrounds run edge to edge.
 - **Light and dark themes**, bundled variable fonts, and a launcher mark drawn
@@ -98,9 +104,9 @@ themes, all rendered on the JVM without a device.
 - AGP 9.5 · Gradle 9.6 · JDK 17 · compileSdk 37.2 · targetSdk 37 · minSdk 26
 - MVVM with unidirectional state; no navigation library — screens are driven by
   a small amount of saved UI state
-- Preferences DataStore for the profile, body stats, session history, and
-  daily meal/water logs, with a readable JSON export and restore through the
-  system document picker
+- Preferences DataStore for the profile, body stats, weight history, session
+  history, and daily meal/water logs, with a readable JSON export and restore
+  through the system document picker
 - Custom Compose Canvas motion rig
 - Roborazzi + Robolectric screenshot tests rendered on the JVM in CI, no device
   or emulator required

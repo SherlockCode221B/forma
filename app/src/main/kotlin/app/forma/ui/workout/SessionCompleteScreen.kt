@@ -28,6 +28,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.forma.domain.model.SessionClock
 import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
@@ -46,10 +47,12 @@ fun SessionCompleteScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     epochDay: Long = LocalDate.now().toEpochDay(),
+    durationSec: Int = 0,
 ) {
     BackHandler(onBack = onDone)
     val colors = MaterialTheme.colorScheme
     val totalSets = workout.exercises.sumOf { it.sets }
+    val keptMinutes = SessionClock.minutes(durationSec)
     val date = remember(epochDay) {
         LocalDate.ofEpochDay(epochDay)
             .format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
@@ -112,8 +115,12 @@ fun SessionCompleteScreen(
                     modifier = Modifier.weight(1f),
                 )
                 DoneStat(
-                    value = workout.estimatedMinutes.toString(),
-                    label = "MINUTES",
+                    value = if (keptMinutes > 0) {
+                        keptMinutes.toString()
+                    } else {
+                        workout.estimatedMinutes.toString()
+                    },
+                    label = if (keptMinutes > 0) "MIN TAKEN" else "MINUTES",
                     modifier = Modifier.weight(1f),
                 )
             }

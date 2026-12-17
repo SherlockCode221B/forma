@@ -24,6 +24,8 @@ import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
+import app.forma.domain.model.WeightTrend
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +79,10 @@ class ProfileStore(private val context: Context) {
         dayLogsOf(values)
     }
 
+    val weightHistory: Flow<List<WeightEntry>> = preferences.map { values ->
+        WeightLogCodec.decode(values[Keys.Weights])
+    }
+
     val bodyStats: Flow<BodyStats?> = preferences.map { values ->
         val sex = values[Keys.Sex]
         val height = values[Keys.HeightCm]
@@ -114,6 +120,19 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.WeightKg] = stats.weightKg
             preferences[Keys.Age] = stats.age
             preferences[Keys.Sex] = stats.sex.name
+            // A changed weight is a new check-in; re-saving the same number
+            // (for example after editing height) does not add a flat point.
+            val weights = WeightLogCodec.decode(preferences[Keys.Weights])
+            if (weights.lastOrNull()?.weightKg != stats.weightKg) {
+                val updated = WeightTrend.record(
+                    weights,
+                    WeightEntry(
+                        epochDay = LocalDate.now().toEpochDay(),
+                        weightKg = stats.weightKg,
+                    ),
+                )
+                preferences[Keys.Weights] = WeightLogCodec.encode(updated)
+            }
         }
     }
 
@@ -123,6 +142,7 @@ class ProfileStore(private val context: Context) {
         loggedSets: Int,
         workoutTitle: String = "",
         exercises: List<SessionExercise> = emptyList(),
+        durationSec: Int = 0,
     ) {
         context.profileDataStore.edit { preferences ->
             val history = historyOf(preferences).toMutableList()
@@ -134,6 +154,7 @@ class ProfileStore(private val context: Context) {
                     loggedSets = loggedSets,
                     workoutTitle = workoutTitle,
                     exercises = exercises,
+                    durationSec = durationSec.coerceIn(0, SessionLog.MaxDurationSec),
                 ),
             )
             preferences[Keys.LastWorkoutId] = workoutId
@@ -222,6 +243,21 @@ class ProfileStore(private val context: Context) {
                 preferences[Keys.WeightKg] = stats.weightKg
                 preferences[Keys.Age] = stats.age
                 preferences[Keys.Sex] = stats.sex.name
+            }
+
+            val restoredWeights = when {
+                backup.weightHistory.isNotEmpty() ->
+                    WeightTrend.normalize(backup.weightHistory)
+                backup.body != null -> listOf(
+                    WeightEntry(
+                        epochDay = LocalDate.now().toEpochDay(),
+                        weightKg = backup.body.weightKg,
+                    ),
+                )
+                else -> emptyList()
+            }
+            if (restoredWeights.isNotEmpty()) {
+                preferences[Keys.Weights] = WeightLogCodec.encode(restoredWeights)
             }
 
             if (backup.days.isNotEmpty()) {
@@ -315,5 +351,6 @@ class ProfileStore(private val context: Context) {
         val WeightKg = intPreferencesKey("weight_kg")
         val Age = intPreferencesKey("age")
         val Sex = stringPreferencesKey("sex")
+        val Weights = stringPreferencesKey("weights")
     }
 }

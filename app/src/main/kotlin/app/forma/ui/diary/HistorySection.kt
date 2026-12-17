@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -40,6 +42,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.history.MonthGrid
 import app.forma.domain.history.MonthGrids
+import app.forma.domain.history.TrainingProgress
+import app.forma.domain.history.WeekSets
+import app.forma.domain.model.SessionClock
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.TrainingPlan
@@ -61,6 +66,7 @@ fun HistorySection(
     plan: TrainingPlan,
     sessions: List<SessionLog>,
     modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
 ) {
     val colors = MaterialTheme.colorScheme
     val workouts = remember(plan) { plan.workouts.associateBy { it.id } }
@@ -70,6 +76,7 @@ fun HistorySection(
     val totalSets = ordered.sumOf { it.loggedSets }
     val daysKept = ordered.distinctBy { it.epochDay }.size
     val keptEpochDays = remember(ordered) { ordered.map { it.epochDay }.toSet() }
+    val weekly = remember(ordered, today) { TrainingProgress.lastWeeks(ordered, today) }
     var expandedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -106,6 +113,8 @@ fun HistorySection(
         if (ordered.isEmpty()) {
             EmptyDiary()
         } else {
+            WeeklySetsChart(weeks = weekly)
+            Spacer(Modifier.height(26.dp))
             var previousMonth = ""
             ordered.forEachIndexed { index, session ->
                 val date = LocalDate.ofEpochDay(session.epochDay)
@@ -150,6 +159,7 @@ fun HistorySection(
                     SessionBreakdown(
                         exercises = exercises,
                         loggedSets = session.loggedSets,
+                        durationSec = session.durationSec,
                     )
                 }
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
@@ -257,6 +267,14 @@ private fun DiaryRow(
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
+            if (session.durationSec > 0) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = SessionClock.summary(session.durationSec),
+                    color = colors.primary,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
             Spacer(Modifier.height(2.dp))
             Text(
                 text = if (expanded) "−" else "+",
@@ -268,18 +286,109 @@ private fun DiaryRow(
 }
 
 @Composable
+private fun WeeklySetsChart(weeks: List<WeekSets>) {
+    if (weeks.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+    val total = weeks.sumOf { it.sets }
+    val max = weeks.maxOfOrNull { it.sets }?.coerceAtLeast(1) ?: 1
+    val spoken = weeks.joinToString(separator = ", ") { week ->
+        val date = LocalDate.ofEpochDay(week.weekStartEpochDay)
+            .format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
+        "$date: ${week.sets} sets"
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Sets per week, last ${weeks.size} weeks: $spoken" },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EditorialLabel("Last ${weeks.size} weeks")
+            Text(
+                text = "$total ${if (total == 1) "SET" else "SETS"}",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            weeks.forEachIndexed { index, week ->
+                val current = index == weeks.lastIndex
+                val fraction = if (week.sets <= 0) 0f else {
+                    (week.sets.toFloat() / max).coerceIn(0.1f, 1f)
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = if (week.sets > 0) week.sets.toString() else "",
+                        color = if (current) colors.primary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.surfaceVariant.copy(alpha = 0.38f)),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        if (fraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight(fraction)
+                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                    .background(
+                                        if (current) colors.primary else colors.onBackground.copy(alpha = 0.78f),
+                                    ),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = LocalDate.ofEpochDay(week.weekStartEpochDay)
+                            .format(WeekFormat),
+                        color = if (current) colors.primary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val WeekFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d/M", Locale.ENGLISH)
+
+@Composable
 private fun SessionBreakdown(
     exercises: List<SessionExercise>,
     loggedSets: Int,
+    durationSec: Int = 0,
 ) {
     val colors = MaterialTheme.colorScheme
+    val duration = SessionClock.summary(durationSec)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 72.dp, end = 4.dp, bottom = 14.dp),
     ) {
         Text(
-            text = "$loggedSets SETS LOGGED",
+            text = buildString {
+                append("$loggedSets SETS LOGGED")
+                if (duration.isNotBlank()) append(" · $duration")
+            },
             color = colors.primary,
             style = MaterialTheme.typography.labelSmall,
         )

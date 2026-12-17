@@ -10,10 +10,11 @@ import app.forma.domain.model.SessionLog
  * can never split its own row. Malformed entries are skipped rather than
  * losing the whole log.
  *
- * Layout: `id|epochDay|sets|title|name~sets~reps^...`
- * Rows written before snapshots existed have only the first three fields and
- * still decode. A literal `%` that is not a valid escape is kept as-is, which
- * keeps older ids such as `100% effort` intact.
+ * Layout: `id|epochDay|sets|title|name~sets~reps^...|durationSec`
+ * Rows written before snapshots or the stopwatch existed have only the first
+ * three or five fields and still decode, with a zero duration.
+ * A literal `%` that is not a valid escape is kept as-is, which keeps older
+ * ids such as `100% effort` intact.
  */
 object SessionLogCodec {
 
@@ -50,6 +51,8 @@ object SessionLogCodec {
                             "$PART${FieldCodec.escape(exercise.reps.take(MaxReps), ENTRY, FIELD, EXERCISE, PART)}"
                     },
                 )
+                append(FIELD)
+                append(session.durationSec.coerceIn(0, SessionLog.MaxDurationSec))
             }
         }
 
@@ -78,6 +81,12 @@ object SessionLogCodec {
                 decodeExercises(parts[4])
             } else {
                 emptyList()
+            },
+            durationSec = if (parts.size > 5) {
+                parts[5].toIntOrNull()
+                    ?.takeIf { it in 0..SessionLog.MaxDurationSec } ?: 0
+            } else {
+                0
             },
         )
     }

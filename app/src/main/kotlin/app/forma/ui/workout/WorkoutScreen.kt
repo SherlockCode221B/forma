@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.Exercise
 import app.forma.domain.model.Movement
+import app.forma.domain.model.SessionClock
+import app.forma.domain.model.SessionLog
 import app.forma.domain.model.Workout
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
@@ -68,13 +71,15 @@ import kotlinx.coroutines.delay
 fun WorkoutScreen(
     workout: Workout,
     onExit: () -> Unit,
-    onFinished: (loggedSets: Int) -> Unit,
+    onFinished: (loggedSets: Int, durationSec: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var index by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var loggedSets by rememberSaveable(workout.id) {
         mutableStateOf(IntArray(workout.exercises.size))
     }
+    var startedAtMs by rememberSaveable(workout.id) { mutableLongStateOf(System.currentTimeMillis()) }
+    var elapsedSec by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var guideIndex by rememberSaveable(workout.id) { mutableStateOf<Int?>(null) }
     var restTotal by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var restRemaining by rememberSaveable(workout.id) { mutableIntStateOf(0) }
@@ -94,6 +99,15 @@ fun WorkoutScreen(
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
+    }
+
+    // The stopwatch runs from the moment the session opens, through the
+    // warm-up and any form guide, and is saved with the finished session.
+    LaunchedEffect(workout.id) {
+        while (elapsedSec < SessionLog.MaxDurationSec) {
+            elapsedSec = SessionClock.elapsedSeconds(startedAtMs, System.currentTimeMillis())
+            delay(1_000)
+        }
     }
 
     fun logSet(setIndex: Int) {
@@ -162,6 +176,7 @@ fun WorkoutScreen(
     if (warmUpOpen && workout.warmUp.isNotEmpty()) {
         WarmUpScreen(
             workout = workout,
+            elapsedSec = elapsedSec,
             onExit = onExit,
             onOpenGuide = { warmUpGuide = it },
             onStart = { warmUpOpen = false },
@@ -186,7 +201,7 @@ fun WorkoutScreen(
         ) {
             FormaWordmark()
             Text(
-                text = workout.day.name.take(3),
+                text = "${workout.day.name.take(3)} · ${SessionClock.format(elapsedSec)}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -398,7 +413,7 @@ fun WorkoutScreen(
             enabled = !isLast || totalLogged > 0,
             onClick = {
                 if (isLast) {
-                    onFinished(loggedSets.sum())
+                    onFinished(loggedSets.sum(), elapsedSec)
                 } else {
                     restRemaining = 0
                     restTotal = 0
@@ -430,6 +445,7 @@ fun WorkoutScreen(
 @Composable
 private fun WarmUpScreen(
     workout: Workout,
+    elapsedSec: Int,
     onExit: () -> Unit,
     onOpenGuide: (Int) -> Unit,
     onStart: () -> Unit,
@@ -452,7 +468,7 @@ private fun WarmUpScreen(
         ) {
             FormaWordmark()
             Text(
-                text = workout.day.name.take(3),
+                text = "${workout.day.name.take(3)} · ${SessionClock.format(elapsedSec)}",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )

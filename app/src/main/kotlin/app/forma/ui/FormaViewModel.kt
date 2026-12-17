@@ -12,6 +12,7 @@ import app.forma.domain.model.DayLog
 import app.forma.domain.model.MealEntry
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
 import app.forma.domain.model.Workout
 import app.forma.domain.model.snapshotExercises
 import app.forma.domain.plan.PlanProgress
@@ -70,6 +71,13 @@ class FormaViewModel(
             initialValue = emptyList(),
         )
 
+    val weightHistory: StateFlow<List<WeightEntry>> = profileStore.weightHistory
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
     /**
      * The last encoded backup, held until the document picker returns. It stays
      * here rather than in the saved-instance state because a long log can be
@@ -105,6 +113,7 @@ class FormaViewModel(
         workout: Workout,
         loggedSets: Int,
         epochDay: Long = LocalDate.now().toEpochDay(),
+        durationSec: Int = 0,
     ) {
         // A finished session with no sets is not a kept day; never let one in.
         if (loggedSets <= 0) return
@@ -115,6 +124,7 @@ class FormaViewModel(
                 loggedSets = loggedSets,
                 workoutTitle = workout.title,
                 exercises = workout.snapshotExercises(),
+                durationSec = durationSec,
             )
         }
     }

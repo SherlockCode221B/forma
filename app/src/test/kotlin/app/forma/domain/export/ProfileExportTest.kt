@@ -7,6 +7,7 @@ import app.forma.domain.model.Goal
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
 import java.time.LocalDate
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -120,5 +121,41 @@ class ProfileExportTest {
     fun `skips the start date when it is unknown`() {
         val text = encode(profile = profile.copy(createdAtEpochDay = 0L))
         assertFalse(text.contains("startedOn"))
+    }
+
+    @Test
+    fun `writes a session duration only when it was recorded`() {
+        val timed = SessionLog(
+            workoutId = "week1-monday",
+            epochDay = LocalDate.of(2026, 12, 9).toEpochDay(),
+            loggedSets = 9,
+            durationSec = 1_545,
+        )
+        assertTrue(encode(sessions = listOf(timed)).contains("\"durationSec\": 1545"))
+        assertFalse(encode().contains("durationSec"))
+    }
+
+    @Test
+    fun `writes body weight history oldest first`() {
+        val text = ProfileExport.encode(
+            profile = profile,
+            body = body,
+            sessions = sessions,
+            today = LocalDate.of(2026, 12, 10),
+            weights = listOf(
+                WeightEntry(LocalDate.of(2026, 11, 20).toEpochDay(), 69),
+                WeightEntry(LocalDate.of(2026, 11, 15).toEpochDay(), 71),
+            ),
+        )
+        assertTrue(text.contains("\"weights\": ["))
+        assertTrue(text.contains("{\"date\": \"2026-11-15\", \"weightKg\": 71}"))
+        val older = text.indexOf("2026-11-15")
+        val newer = text.indexOf("2026-11-20")
+        assertTrue(older in 0..<newer)
+    }
+
+    @Test
+    fun `writes an empty weights list when there is no history`() {
+        assertTrue(encode().contains("\"weights\": []"))
     }
 }

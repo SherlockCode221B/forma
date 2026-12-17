@@ -11,6 +11,8 @@ import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
+import app.forma.domain.model.WeightTrend
 import java.time.LocalDate
 
 /** Everything a backup file can bring back. */
@@ -19,6 +21,7 @@ data class RestoredBackup(
     val body: BodyStats?,
     val sessions: List<SessionLog>,
     val days: List<DayLog> = emptyList(),
+    val weightHistory: List<WeightEntry> = emptyList(),
 )
 
 /**
@@ -70,8 +73,18 @@ object BackupImport {
                 .sortedByDescending { it.epochDay }
                 .distinctBy { it.epochDay }
                 .take(730)
+            val weightValues = root["weights"] as? List<*> ?: emptyList<Any?>()
+            val weights = WeightTrend.normalize(
+                weightValues.mapNotNull { (it as? Map<*, *>)?.toWeightEntry() },
+            )
 
-            RestoredBackup(profile = profile, body = body, sessions = sessions, days = days)
+            RestoredBackup(
+                profile = profile,
+                body = body,
+                sessions = sessions,
+                days = days,
+                weightHistory = weights,
+            )
         }.getOrNull()
     }
 
@@ -114,13 +127,22 @@ object BackupImport {
             .orEmpty()
             .mapNotNull { (it as? Map<*, *>)?.toSessionExercise() }
             .take(12)
+        val durationSec = int("durationSec")
+            ?.takeIf { it in 0..SessionLog.MaxDurationSec } ?: 0
         return SessionLog(
             workoutId = workoutId.take(80),
             epochDay = epochDay,
             loggedSets = sets,
             workoutTitle = title,
             exercises = exercises,
+            durationSec = durationSec,
         )
+    }
+
+    private fun Map<*, *>.toWeightEntry(): WeightEntry? {
+        val epochDay = date("date")?.toEpochDay()?.takeIf { it > 0L } ?: return null
+        val weight = int("weightKg")?.takeIf { it in BodyStats.WeightKg } ?: return null
+        return WeightEntry(epochDay = epochDay, weightKg = weight)
     }
 
     private fun Map<*, *>.toSessionExercise(): SessionExercise? {

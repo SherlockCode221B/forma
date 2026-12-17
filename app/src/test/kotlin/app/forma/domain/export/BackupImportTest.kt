@@ -12,6 +12,7 @@ import app.forma.domain.model.NoiseTolerance
 import app.forma.domain.model.SessionExercise
 import app.forma.domain.model.SessionLog
 import app.forma.domain.model.UserProfile
+import app.forma.domain.model.WeightEntry
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -519,5 +520,92 @@ class BackupImportTest {
             }
         """.trimIndent()
         assertNull(BackupImport.parse(json))
+    }
+
+    @Test
+    fun `round trips weights and session durations`() {
+        val timed = sessions
+            .sortedByDescending { it.epochDay }
+            .mapIndexed { index, session ->
+                session.copy(durationSec = 600 + index * 15)
+            }
+        val weights = listOf(
+            WeightEntry(LocalDate.of(2026, 11, 15).toEpochDay(), 71),
+            WeightEntry(LocalDate.of(2026, 11, 20).toEpochDay(), 69),
+        )
+        val json = ProfileExport.encode(
+            profile = profile,
+            body = body,
+            sessions = timed,
+            today = LocalDate.of(2026, 12, 10),
+            weights = weights,
+        )
+        val restored = BackupImport.parse(json)
+
+        assertEquals(timed, restored?.sessions)
+        assertEquals(weights, restored?.weightHistory)
+    }
+
+    @Test
+    fun `backups without durations or weights keep defaults`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "sessions": [
+                {"date": "2026-12-09", "workoutId": "week1-monday", "sets": 9}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+
+        assertEquals(0, restored?.sessions?.single()?.durationSec)
+        assertTrue(restored?.weightHistory?.isEmpty() == true)
+    }
+
+    @Test
+    fun `bad weight rows are skipped and repeated days keep the last value`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25
+              },
+              "sessions": [
+                {"date": "2026-12-09", "workoutId": "week1-monday", "sets": 9, "durationSec": -5},
+                {"date": "2026-12-08", "workoutId": "week1-monday", "sets": 8, "durationSec": 999999},
+                {"date": "2026-12-07", "workoutId": "week1-monday", "sets": 7, "durationSec": 1800}
+              ],
+              "weights": [
+                {"date": "2026-11-15", "weightKg": 71},
+                {"date": "2026-11-15", "weightKg": 70},
+                {"date": "2026-11-16", "weightKg": 999},
+                {"date": "bad", "weightKg": 70},
+                {"weightKg": 70}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+
+        assertEquals(
+            listOf(WeightEntry(LocalDate.of(2026, 11, 15).toEpochDay(), 70)),
+            restored?.weightHistory,
+        )
+        val durations = restored?.sessions?.associate { it.epochDay to it.durationSec }
+        assertEquals(0, durations?.get(LocalDate.of(2026, 12, 9).toEpochDay()))
+        assertEquals(0, durations?.get(LocalDate.of(2026, 12, 8).toEpochDay()))
+        assertEquals(1800, durations?.get(LocalDate.of(2026, 12, 7).toEpochDay()))
     }
 }

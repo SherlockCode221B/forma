@@ -116,4 +116,40 @@ class SessionLogCodecTest {
         assertTrue(encoded.startsWith("week1-monday"))
         assertEquals(listOf(newest, older), SessionLogCodec.decode(encoded))
     }
+
+    @Test
+    fun `round trips the stopwatch duration`() {
+        val sessions = listOf(
+            SessionLog(
+                workoutId = "week1-monday",
+                epochDay = 20_700,
+                loggedSets = 9,
+                workoutTitle = "Full body / A",
+                exercises = listOf(SessionExercise("Push-up", 3, "8–10 reps")),
+                durationSec = 1_545,
+            ),
+            SessionLog(workoutId = "week1-wednesday", epochDay = 20_695, loggedSets = 12, durationSec = 3_600),
+        )
+        assertEquals(sessions, SessionLogCodec.decode(SessionLogCodec.encode(sessions)))
+    }
+
+    @Test
+    fun `rows without a duration decode as zero`() {
+        val raw = "week1-monday|20700|9|Full body / A|Push-up~3~8 reps"
+        val decoded = SessionLogCodec.decode(raw).single()
+        assertEquals(0, decoded.durationSec)
+        assertEquals("Full body / A", decoded.workoutTitle)
+    }
+
+    @Test
+    fun `malformed or out-of-range durations fall back to zero and encode clamps`() {
+        assertEquals(0, SessionLogCodec.decode("week1-monday|20700|9|||oops").single().durationSec)
+        assertEquals(0, SessionLogCodec.decode("week1-monday|20700|9|||-5").single().durationSec)
+        assertEquals(0, SessionLogCodec.decode("week1-monday|20700|9|||90000").single().durationSec)
+        val tooLong = SessionLog("week1-monday", 20_700, 9, durationSec = 999_999)
+        assertEquals(
+            SessionLog.MaxDurationSec,
+            SessionLogCodec.decode(SessionLogCodec.encode(listOf(tooLong))).single().durationSec,
+        )
+    }
 }

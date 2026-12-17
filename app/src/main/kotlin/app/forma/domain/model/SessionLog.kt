@@ -11,7 +11,13 @@ data class SessionLog(
     val loggedSets: Int,
     val workoutTitle: String = "",
     val exercises: List<SessionExercise> = emptyList(),
-)
+    val durationSec: Int = 0,
+) {
+    companion object {
+        /** A session cannot plausibly run longer than a day. */
+        const val MaxDurationSec: Int = 86_400
+    }
+}
 
 data class SessionExercise(
     val name: String,
