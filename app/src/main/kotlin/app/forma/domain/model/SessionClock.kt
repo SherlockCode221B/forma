@@ -32,7 +32,7 @@ object SessionClock {
         return ((safe + 30) / 60).coerceAtLeast(1)
     }
 
-    /** Short label for a kept session, e.g. `26 MIN` or `1H 05M`. */
+    /** Short label for a kept session, e.g. `26 min` or `1h 05m`. */
     fun summary(elapsedSec: Int): String {
         if (elapsedSec <= 0) return ""
         val safe = elapsedSec.coerceIn(0, SessionLog.MaxDurationSec)
@@ -40,9 +40,9 @@ object SessionClock {
         val hours = totalMinutes / 60
         val minutes = totalMinutes % 60
         return if (hours > 0) {
-            "${hours}H ${minutes.toString().padStart(2, '0')}M"
+            "${hours}h ${minutes.toString().padStart(2, '0')}m"
         } else {
-            "$totalMinutes MIN"
+            "$totalMinutes min"
         }
     }
 

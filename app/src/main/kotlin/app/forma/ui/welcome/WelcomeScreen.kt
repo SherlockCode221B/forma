@@ -25,11 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.FormaPrimaryButton
 import app.forma.ui.components.FormaTextButton
 import app.forma.ui.components.FormaWordmark
@@ -73,34 +69,16 @@ fun WelcomeScreen(
                 .padding(horizontal = 24.dp),
         ) {
             Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FormaWordmark()
-                Text(
-                    text = "EST. 2026 / OFFLINE",
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
+            FormaWordmark()
 
-            Spacer(Modifier.height(40.dp))
-            EditorialLabel("A training system for your body")
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(42.dp))
             Text(
-                text = buildAnnotatedString {
-                    append("TRAIN\nWITH\n")
-                    withStyle(SpanStyle(color = colors.primary)) {
-                        append("INTENT.")
-                    }
-                },
+                text = "Strength training\nthat fits your week.",
                 color = colors.onBackground,
                 style = MaterialTheme.typography.displayLarge,
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
             FigurePlate(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,7 +87,8 @@ fun WelcomeScreen(
 
             Spacer(Modifier.height(24.dp))
             Text(
-                text = "A plan shaped around your body, your schedule, and nothing else.",
+                text = "Answer eight short questions and Forma builds a four-week plan " +
+                    "for your schedule, equipment, and space.",
                 color = colors.onBackground,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -141,13 +120,13 @@ fun WelcomeScreen(
                 )
                 Dot()
                 Text(
-                    text = "No internet",
+                    text = "Stored on this phone",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
                 Dot()
                 Text(
-                    text = "No noise",
+                    text = "Works offline",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -171,12 +150,12 @@ private fun Dot() {
 @Composable
 fun FigurePlate(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val plate = if (colors.background.luminance() < 0.5f) {
+    val plate = if (colors.background.isDarkBackground()) {
         colors.surfaceVariant
     } else {
         Color(0xFF141411)
     }
-    val line = if (colors.background.luminance() < 0.5f) {
+    val line = if (colors.background.isDarkBackground()) {
         colors.onBackground
     } else {
         Color(0xFFF4EFE2)
@@ -214,41 +193,10 @@ fun FigurePlate(modifier: Modifier = Modifier) {
                 .padding(8.dp),
             lineColor = line,
             jointColor = Color(0xFFF04A22),
-            accentColor = Color(0xFFD9FF45),
             description = "Animated line figure performing a bodyweight squat",
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                EditorialLabel(
-                    text = "Fig. 01 / Squat",
-                    color = line.copy(alpha = 0.72f),
-                    accent = Color(0xFFF04A22),
-                )
-            }
-            Text(
-                text = "MOTION\nSTUDY",
-                color = line.copy(alpha = 0.34f),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-
-        Text(
-            text = "01",
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 2.dp),
-            color = line.copy(alpha = 0.10f),
-            style = MaterialTheme.typography.displayLarge,
         )
     }
 }
 
-private fun Color.luminance(): Float =
-    0.2126f * red + 0.7152f * green + 0.0722f * blue
+private fun Color.isDarkBackground(): Boolean =
+    0.2126f * red + 0.7152f * green + 0.0722f * blue < 0.5f

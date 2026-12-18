@@ -54,7 +54,6 @@ import app.forma.ui.components.rememberToday
 import app.forma.ui.label
 import app.forma.ui.shortLabel
 import app.forma.ui.theme.Signal
-import app.forma.ui.theme.Volt
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -138,8 +137,7 @@ fun HomeScreen(
             ) {
                 FormaWordmark()
                 Text(
-                    text = today.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH))
-                        .uppercase(Locale.ENGLISH),
+                    text = today.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH)),
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -151,7 +149,7 @@ fun HomeScreen(
             Text(
                 text = plan.title,
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(6.dp))
             Row(
@@ -170,9 +168,9 @@ fun HomeScreen(
                 Spacer(Modifier.size(10.dp))
                 Text(
                     text = if (planComplete) {
-                        "PLAN COMPLETE"
+                        "Plan complete"
                     } else {
-                        "WEEK $weekIndex / ${PlanProgress.Weeks}"
+                        "Week $weekIndex of ${PlanProgress.Weeks}"
                     },
                     color = colors.primary,
                     style = MaterialTheme.typography.labelSmall,
@@ -197,7 +195,7 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        text = "$streak DAYS KEPT IN A ROW",
+                        text = "$streak days kept in a row",
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
                     )
@@ -261,12 +259,6 @@ fun HomeScreen(
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             }
 
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = "“The plan is a promise you keep to yourself.”",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -290,22 +282,22 @@ private fun TodayNumbers(
     ) {
         NumberCell(
             value = format.format(day.calories),
-            unit = if (targets == null) "KCAL" else "OF ${format.format(targets.calories)}",
-            label = "FUEL",
+            unit = if (targets == null) "kcal" else "of ${format.format(targets.calories)} kcal",
+            label = "Fuel",
             onClick = onOpenFuel,
             modifier = Modifier.weight(1f),
         )
         NumberCell(
             value = day.waterMl.toString(),
-            unit = "ML",
-            label = "WATER",
+            unit = "ml",
+            label = "Water",
             onClick = onOpenFuel,
             modifier = Modifier.weight(1f),
         )
         NumberCell(
-            value = if (sessionDone) "KEPT" else "—",
-            unit = if (sessionDone) "TODAY" else "SESSION",
-            label = "TRAIN",
+            value = if (sessionDone) "Kept" else "—",
+            unit = if (sessionDone) "today" else "session",
+            label = "Training",
             onClick = onOpenPlan,
             modifier = Modifier.weight(1f),
         )
@@ -366,25 +358,26 @@ private fun NextBlockCard(onRenew: () -> Unit) {
             .padding(20.dp),
     ) {
         Text(
-            text = "FOUR WEEKS KEPT.",
+            text = "Plan complete",
             color = colors.onPrimary.copy(alpha = 0.72f),
             style = MaterialTheme.typography.labelSmall,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Build the next block.",
+            text = "Start your next four weeks",
             color = colors.onPrimary,
             style = MaterialTheme.typography.headlineMedium,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Week one starts lighter on purpose. Your log and fuel targets stay.",
+            text = "You finished all four weeks. Your log and fuel targets stay, " +
+                "and the new plan starts lighter.",
             color = colors.onPrimary.copy(alpha = 0.78f),
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(12.dp))
         FormaTextButton(
-            text = "Start a new block",
+            text = "Start new plan",
             onClick = onRenew,
             color = colors.onPrimary,
             modifier = Modifier.fillMaxWidth(),
@@ -417,12 +410,12 @@ private fun WorkoutCard(
             Column(Modifier.weight(1f)) {
                 EditorialLabel(
                     text = when {
-                        completed -> "Kept today"
-                        isToday -> "Ready when you are"
-                        else -> "Make room for it"
+                        completed -> "Done today"
+                        isToday -> "Ready to start"
+                        else -> "Upcoming session"
                     },
                     color = CardBone.copy(alpha = if (completed) 0.82f else 0.62f),
-                    accent = Volt,
+                    accent = Signal,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -446,7 +439,6 @@ private fun WorkoutCard(
                     .padding(start = 8.dp),
                 lineColor = CardBone,
                 jointColor = Signal,
-                accentColor = Volt,
                 description = "Animated demonstration of ${workout.exercises.firstOrNull()?.name ?: "the first movement"}",
             )
         }
@@ -540,7 +532,7 @@ private fun WeekRow(
             )
         }
         Text(
-            text = if (completed) "KEPT" else "${workout.estimatedMinutes} min",
+            text = if (completed) "Kept" else "${workout.estimatedMinutes} min",
             color = if (completed) colors.primary else colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )

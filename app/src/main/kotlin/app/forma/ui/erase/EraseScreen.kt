@@ -23,9 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.ui.components.EditorialLabel
 import app.forma.ui.components.EditorialRule
@@ -67,22 +64,17 @@ fun EraseScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(16.dp))
-            EditorialLabel("Erase / local data", accent = colors.error)
+            EditorialLabel("Erase data", accent = colors.error)
             Spacer(Modifier.height(10.dp))
             Text(
-                text = buildAnnotatedString {
-                    append("ERASE\n")
-                    withStyle(SpanStyle(color = colors.error)) {
-                        append("EVERYTHING.")
-                    }
-                },
+                text = "Erase all data?",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
 
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "Forma keeps everything on this phone. Erasing means there is nothing left to restore.",
+                text = "This deletes everything Forma has stored on this phone.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -91,7 +83,7 @@ fun EraseScreen(
             EditorialRule()
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "WHAT WILL BE DELETED",
+                text = "What will be deleted",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -109,7 +101,7 @@ fun EraseScreen(
                     .padding(16.dp),
             ) {
                 Text(
-                    text = "There is no account, no cloud backup, and no undo. Export a copy from the training log first if you want one.",
+                    text = "This cannot be undone. Export a backup from the training log first if you want a copy.",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )

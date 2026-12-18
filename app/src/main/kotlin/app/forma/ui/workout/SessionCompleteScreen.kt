@@ -24,9 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.SessionClock
 import app.forma.domain.model.Workout
@@ -56,7 +53,6 @@ fun SessionCompleteScreen(
     val date = remember(epochDay) {
         LocalDate.ofEpochDay(epochDay)
             .format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
-            .uppercase(Locale.ENGLISH)
     }
 
     Column(
@@ -87,17 +83,10 @@ fun SessionCompleteScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(38.dp))
-            EditorialLabel("Session logged")
-            Spacer(Modifier.height(12.dp))
             Text(
-                text = buildAnnotatedString {
-                    append("WORK\n")
-                    withStyle(SpanStyle(color = colors.primary)) {
-                        append("LOGGED.")
-                    }
-                },
+                text = "Session logged",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displaySmall,
             )
 
             Spacer(Modifier.height(22.dp))
@@ -106,12 +95,12 @@ fun SessionCompleteScreen(
             Row(modifier = Modifier.fillMaxWidth()) {
                 DoneStat(
                     value = workout.exercises.size.toString(),
-                    label = "MOVEMENTS",
+                    label = "Movements",
                     modifier = Modifier.weight(1f),
                 )
                 DoneStat(
                     value = loggedSets.toString(),
-                    label = "SETS OF $totalSets",
+                    label = "Sets of $totalSets",
                     modifier = Modifier.weight(1f),
                 )
                 DoneStat(
@@ -120,7 +109,7 @@ fun SessionCompleteScreen(
                     } else {
                         workout.estimatedMinutes.toString()
                     },
-                    label = if (keptMinutes > 0) "MIN TAKEN" else "MINUTES",
+                    label = if (keptMinutes > 0) "Minutes taken" else "Minutes",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -138,7 +127,7 @@ fun SessionCompleteScreen(
             EditorialLabel("Cool down")
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Three slow minutes before you go.",
+                text = "Three slow minutes to finish.",
                 color = colors.onBackground,
                 style = MaterialTheme.typography.headlineSmall,
             )
@@ -147,12 +136,6 @@ fun SessionCompleteScreen(
             CoolDownRow("Cat-cow", "8 slow breaths")
             CoolDownRow("Deep squat hold", "45 seconds")
 
-            Spacer(Modifier.height(30.dp))
-            Text(
-                text = "Nothing to post.\nEverything to keep.",
-                color = colors.onBackground,
-                style = MaterialTheme.typography.headlineMedium,
-            )
             Spacer(Modifier.height(24.dp))
         }
 

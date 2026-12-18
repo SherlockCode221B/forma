@@ -521,7 +521,7 @@ private fun LoadingScreen() {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "PREPARING YOUR WEEK",
+            text = "Preparing your week",
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )

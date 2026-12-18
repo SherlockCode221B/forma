@@ -247,8 +247,7 @@ fun WorkoutScreen(
             MovementPlate(
                 exerciseName = exercise.name,
                 pose = exercise.figurePose(),
-                index = index,
-                hint = "TAP FOR FORM",
+                hint = "Tap for form",
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     guideIndex = index
@@ -263,7 +262,7 @@ fun WorkoutScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Stat(value = exercise.sets.toString(), label = "SETS", modifier = Modifier.weight(1f))
+                Stat(value = exercise.sets.toString(), label = "Sets", modifier = Modifier.weight(1f))
                 Box(
                     Modifier
                         .height(44.dp)
@@ -274,7 +273,7 @@ fun WorkoutScreen(
                 Stat(
                     value = exercise.reps.substringBefore(" "),
                     unit = exercise.reps.substringAfter(" ", ""),
-                    label = "REPS",
+                    label = "Reps",
                     modifier = Modifier.weight(1.3f),
                 )
                 Box(
@@ -286,7 +285,7 @@ fun WorkoutScreen(
                 )
                 Stat(
                     value = if (exercise.sets >= 3) "2-1-2" else "3-1-3",
-                    label = "TEMPO",
+                    label = "Tempo",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -298,7 +297,7 @@ fun WorkoutScreen(
             ) {
                 repeat(exercise.sets) { setIndex ->
                     SetChip(
-                        label = "SET ${setIndex + 1}",
+                        label = "Set ${setIndex + 1}",
                         done = setIndex < logged,
                         modifier = Modifier.weight(1f),
                         onClick = { logSet(setIndex) },
@@ -344,7 +343,7 @@ fun WorkoutScreen(
                 Spacer(Modifier.size(14.dp))
                 Column {
                     Text(
-                        text = "COACH'S CUE",
+                        text = "Coach's cue",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -502,13 +501,13 @@ private fun WarmUpScreen(
         ) {
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "MEET YOUR\nBODY FIRST.",
+                text = "Warm-up",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Three slow minutes, then the work. Tap any movement for its form notes.",
+                text = "Three minutes to loosen up. Tap a movement for form notes.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -521,12 +520,6 @@ private fun WarmUpScreen(
                 )
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             }
-            Spacer(Modifier.height(26.dp))
-            Text(
-                text = "“Arrive before you begin.”",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
             Spacer(Modifier.height(24.dp))
         }
 
@@ -629,7 +622,7 @@ private fun RestPanel(
                 style = MaterialTheme.typography.displaySmall,
             )
             Text(
-                text = "UNTIL THE NEXT SET",
+                text = "next set",
                 modifier = Modifier.padding(start = 10.dp, bottom = 6.dp),
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,

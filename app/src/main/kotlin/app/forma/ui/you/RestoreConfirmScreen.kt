@@ -26,10 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.export.RestoredBackup
 import app.forma.ui.components.EditorialLabel
@@ -83,17 +80,12 @@ fun RestoreConfirmScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(16.dp))
-            EditorialLabel("Restore / backup found")
+            EditorialLabel("Restore backup")
             Spacer(Modifier.height(10.dp))
             Text(
-                text = buildAnnotatedString {
-                    append("REPLACE\n")
-                    withStyle(SpanStyle(color = colors.primary)) {
-                        append("EVERYTHING?")
-                    }
-                },
+                text = "Replace your data?",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(16.dp))
             Text(
@@ -115,33 +107,33 @@ fun RestoreConfirmScreen(
             EditorialRule()
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "IN THE FILE",
+                text = "In the file",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
             Spacer(Modifier.height(8.dp))
-            RestoreRow("GOAL", backup.profile.goal.title)
+            RestoreRow("Goal", backup.profile.goal.title)
             RestoreRow(
-                "WEEK",
+                "Week",
                 "${backup.profile.daysPerWeek} days · ${backup.profile.minutesPerSession} min",
             )
-            RestoreRow("KIT", backup.profile.equipment.kitLabel)
+            RestoreRow("Kit", backup.profile.equipment.kitLabel)
             RestoreRow(
-                "SESSIONS",
+                "Sessions",
                 "${backup.sessions.size} kept",
             )
             RestoreRow(
-                "FUEL LOG",
+                "Fuel log",
                 "$trackedDays day${if (trackedDays == 1) "" else "s"} · " +
                     "$meals meal${if (meals == 1) "" else "s"}",
             )
             RestoreRow(
-                "BODY",
+                "Body",
                 backup.body?.let { "${it.heightCm} cm · ${it.weightKg} kg · ${it.age} yrs" } ?: "Not set",
             )
             if (backup.weightHistory.isNotEmpty()) {
                 RestoreRow(
-                    "WEIGHTS",
+                    "Weights",
                     "${backup.weightHistory.size} " +
                         "check-in${if (backup.weightHistory.size == 1) "" else "s"}",
                 )

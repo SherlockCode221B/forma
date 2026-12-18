@@ -49,11 +49,11 @@ class SessionClockTest {
     @Test
     fun `summary is compact for the diary`() {
         assertEquals("", SessionClock.summary(0))
-        assertEquals("1 MIN", SessionClock.summary(20))
-        assertEquals("26 MIN", SessionClock.summary(1_545))
-        assertEquals("1H 00M", SessionClock.summary(3_590))
-        assertEquals("1H 05M", SessionClock.summary(3_900))
-        assertEquals("2H 03M", SessionClock.summary(7_400))
-        assertEquals("24H 00M", SessionClock.summary(99_999))
+        assertEquals("1 min", SessionClock.summary(20))
+        assertEquals("26 min", SessionClock.summary(1_545))
+        assertEquals("1h 00m", SessionClock.summary(3_590))
+        assertEquals("1h 05m", SessionClock.summary(3_900))
+        assertEquals("2h 03m", SessionClock.summary(7_400))
+        assertEquals("24h 00m", SessionClock.summary(99_999))
     }
 }

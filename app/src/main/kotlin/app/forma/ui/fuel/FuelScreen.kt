@@ -36,10 +36,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.DayLog
 import app.forma.domain.model.MacroTargets
@@ -96,8 +93,7 @@ fun FuelScreen(
         ) {
             FormaWordmark()
             Text(
-                text = today.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH))
-                    .uppercase(Locale.ENGLISH),
+                text = today.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH)),
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -109,17 +105,10 @@ fun FuelScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(22.dp))
-            EditorialLabel("Fuel / today")
-            Spacer(Modifier.height(8.dp))
             Text(
-                text = buildAnnotatedString {
-                    append("EAT FOR\n")
-                    withStyle(SpanStyle(color = colors.primary)) {
-                        append("THE WORK.")
-                    }
-                },
+                text = "Today's fuel",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displaySmall,
             )
 
             Spacer(Modifier.height(22.dp))
@@ -132,11 +121,11 @@ fun FuelScreen(
                     onClick = onOpenBody,
                 )
                 Spacer(Modifier.height(20.dp))
-                MacroRow("PROTEIN", todayLog.proteinG, targets.proteinG)
+                MacroRow("Protein", todayLog.proteinG, targets.proteinG)
                 Spacer(Modifier.height(12.dp))
-                MacroRow("CARBS", todayLog.carbsG, targets.carbsG)
+                MacroRow("Carbs", todayLog.carbsG, targets.carbsG)
                 Spacer(Modifier.height(12.dp))
-                MacroRow("FAT", todayLog.fatG, targets.fatG)
+                MacroRow("Fat", todayLog.fatG, targets.fatG)
             }
 
             Spacer(Modifier.height(24.dp))
@@ -284,7 +273,7 @@ private fun CalorieCard(
         ) {
             Column {
                 Text(
-                    text = "EATEN",
+                    text = "Eaten",
                     color = colors.background.copy(alpha = 0.6f),
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -296,7 +285,7 @@ private fun CalorieCard(
                         style = MaterialTheme.typography.displaySmall,
                     )
                     Text(
-                        text = " / ${format.format(target)} KCAL",
+                        text = " / ${format.format(target)} kcal",
                         modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
                         color = colors.background.copy(alpha = 0.6f),
                         style = MaterialTheme.typography.labelSmall,
@@ -305,9 +294,9 @@ private fun CalorieCard(
             }
             Text(
                 text = if (remaining >= 0) {
-                    "${format.format(remaining)}\nLEFT"
+                    "${format.format(remaining)} kcal\nleft"
                 } else {
-                    "${format.format(-remaining)}\nOVER"
+                    "${format.format(-remaining)} kcal\nover"
                 },
                 color = Signal,
                 style = MaterialTheme.typography.labelMedium,
@@ -347,19 +336,19 @@ private fun FuelSetupCard(onOpenBody: () -> Unit) {
             .padding(20.dp),
     ) {
         Text(
-            text = "FIND YOUR TARGETS",
+            text = "Find your targets",
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Four numbers, then a daily calorie and macro estimate.",
+            text = "Add your body stats to see daily calories and macros.",
             color = colors.onBackground,
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "SET UP →",
+            text = "Set up →",
             color = colors.primary,
             style = MaterialTheme.typography.labelMedium,
         )
@@ -426,7 +415,7 @@ private fun WaterCard(
                         style = MaterialTheme.typography.headlineLarge,
                     )
                     Text(
-                        text = " ML",
+                        text = " ml",
                         modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,

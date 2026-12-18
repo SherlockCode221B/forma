@@ -34,10 +34,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.model.BiologicalSex
 import app.forma.domain.model.BodyStats
@@ -123,17 +120,10 @@ fun BodyScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(16.dp))
-            EditorialLabel("Body / fuel maths")
-            Spacer(Modifier.height(10.dp))
             Text(
-                text = buildAnnotatedString {
-                    append("YOUR\n")
-                    withStyle(SpanStyle(color = colors.primary)) {
-                        append("NUMBERS.")
-                    }
-                },
+                text = "Your numbers",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.Bottom) {
@@ -143,7 +133,7 @@ fun BodyScreen(
                     style = MaterialTheme.typography.displayMedium,
                 )
                 Text(
-                    text = "KCAL / DAY",
+                    text = "kcal / day",
                     modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
@@ -159,9 +149,9 @@ fun BodyScreen(
             EditorialRule()
             Spacer(Modifier.height(10.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                MacroStat(targets?.proteinG, "PROTEIN", Modifier.weight(1f))
-                MacroStat(targets?.carbsG, "CARBS", Modifier.weight(1f))
-                MacroStat(targets?.fatG, "FAT", Modifier.weight(1f))
+                MacroStat(targets?.proteinG, "Protein", Modifier.weight(1f))
+                MacroStat(targets?.carbsG, "Carbs", Modifier.weight(1f))
+                MacroStat(targets?.fatG, "Fat", Modifier.weight(1f))
             }
             if (weightHistory.isNotEmpty()) {
                 Spacer(Modifier.height(20.dp))
@@ -267,7 +257,7 @@ private fun WeightTrendCard(history: List<WeightEntry>) {
                     style = MaterialTheme.typography.headlineLarge,
                 )
                 Text(
-                    text = "KG",
+                    text = "kg",
                     modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
@@ -400,7 +390,7 @@ private fun MacroStat(
                 style = MaterialTheme.typography.headlineLarge,
             )
             Text(
-                text = "G",
+                text = "g",
                 modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,

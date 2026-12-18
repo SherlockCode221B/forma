@@ -17,10 +17,10 @@ val Goal.title: String
 
 val Goal.subtitle: String
     get() = when (this) {
-        Goal.STRENGTH -> "Lean muscle, joint by joint."
-        Goal.MOBILITY -> "Unlock range you can use."
-        Goal.FAT_LOSS -> "Steady work, no crash diets."
-        Goal.ENERGY -> "Short sessions that wake you up."
+        Goal.STRENGTH -> "Gain muscle and get stronger."
+        Goal.MOBILITY -> "Improve mobility and range of motion."
+        Goal.FAT_LOSS -> "Lose weight without crash diets."
+        Goal.ENERGY -> "Short sessions to boost energy."
     }
 
 val Experience.title: String
@@ -41,15 +41,15 @@ val Experience.subtitle: String
 
 val Movement.label: String
     get() = when (this) {
-        Movement.SQUAT -> "SQUAT"
-        Movement.PUSH -> "PUSH"
-        Movement.PULL -> "PULL"
-        Movement.HINGE -> "HINGE"
-        Movement.LUNGE -> "LUNGE"
-        Movement.PLANK -> "PLANK"
-        Movement.CORE -> "CORE"
-        Movement.MOBILITY -> "MOBILITY"
-        Movement.CARDIO -> "CARDIO"
+        Movement.SQUAT -> "Squat"
+        Movement.PUSH -> "Push"
+        Movement.PULL -> "Pull"
+        Movement.HINGE -> "Hinge"
+        Movement.LUNGE -> "Lunge"
+        Movement.PLANK -> "Plank"
+        Movement.CORE -> "Core"
+        Movement.MOBILITY -> "Mobility"
+        Movement.CARDIO -> "Cardio"
     }
 
 val Equipment.title: String
@@ -61,8 +61,8 @@ val Equipment.title: String
 
 val Equipment.subtitle: String
     get() = when (this) {
-        Equipment.BANDS -> "Loop or tube band in the room."
-        Equipment.DUMBBELLS -> "A pair you can lift safely."
+        Equipment.BANDS -> "Loop or tube bands you have at home."
+        Equipment.DUMBBELLS -> "A pair of dumbbells you can lift safely."
         Equipment.GYM -> "Machines, cables, and free weights."
     }
 
@@ -82,8 +82,8 @@ val NoiseTolerance.title: String
 
 val NoiseTolerance.subtitle: String
     get() = when (this) {
-        NoiseTolerance.QUIET -> "No jumping, no thudding, neighbours safe."
-        NoiseTolerance.SOME -> "A little impact is allowed."
+        NoiseTolerance.QUIET -> "No jumping or floor thuds."
+        NoiseTolerance.SOME -> "Some impact and noise are fine."
     }
 
 val DayOfWeek.shortLabel: String

@@ -97,7 +97,7 @@ fun YouScreen(
         ) {
             FormaWordmark()
             Text(
-                text = "YOU",
+                text = "You",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -109,12 +109,11 @@ fun YouScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(22.dp))
-            EditorialLabel("Your corner")
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
-                text = if (profile.name.isBlank()) "THIS IS YOU." else profile.name.uppercase(),
+                text = profile.name.trim().ifBlank { "Your profile" },
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -129,9 +128,9 @@ fun YouScreen(
             EditorialRule()
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                YouStat(ordered.size.toString(), "SESSIONS", Modifier.weight(1f))
-                YouStat(daysKept.toString(), "DAYS KEPT", Modifier.weight(1f))
-                YouStat(streak.toString(), "STREAK", Modifier.weight(1f))
+                YouStat(ordered.size.toString(), "Sessions", Modifier.weight(1f))
+                YouStat(daysKept.toString(), "Days kept", Modifier.weight(1f))
+                YouStat(streak.toString(), "Streak", Modifier.weight(1f))
             }
             Spacer(Modifier.height(16.dp))
             EditorialRule()
@@ -139,16 +138,16 @@ fun YouScreen(
             Spacer(Modifier.height(22.dp))
             EditorialLabel("Your setup")
             Spacer(Modifier.height(4.dp))
-            SetupRow("GOAL", profile.goal.title)
-            SetupRow("EXPERIENCE", profile.experience.title)
-            SetupRow("SCHEDULE", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
-            SetupRow("KIT", profile.equipment.kitLabel)
+            SetupRow("Goal", profile.goal.title)
+            SetupRow("Experience", profile.experience.title)
+            SetupRow("Schedule", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
+            SetupRow("Kit", profile.equipment.kitLabel)
             SetupRow(
-                "NOISE",
+                "Noise",
                 if (profile.noise == NoiseTolerance.QUIET) "Quiet floor" else "Some noise fine",
             )
             SetupRow(
-                "BODY",
+                "Body",
                 body?.let { "${it.heightCm} cm · ${it.weightKg} kg · ${it.age} yrs" } ?: "Not set",
             )
             Spacer(Modifier.height(12.dp))
@@ -180,13 +179,13 @@ fun YouScreen(
             EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             SettingsRow(
                 title = "Restore a backup",
-                detail = "Replace everything on this phone with a Forma file.",
+                detail = "Replace all data on this phone with a Forma backup file.",
                 onClick = onRestore,
             )
             EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             SettingsRow(
                 title = "Erase my data",
-                detail = "Delete the profile, training log, meals, and water for good.",
+                detail = "Delete your profile, log, meals, and water.",
                 onClick = onErase,
                 destructive = true,
             )
@@ -201,16 +200,15 @@ fun YouScreen(
                 )
                 Spacer(Modifier.size(10.dp))
                 Text(
-                    text = "Forma has no internet permission and no account. " +
-                        "Your profile, log, meals, and water never leave this phone. " +
-                        "Backups leave only when you choose to export one.",
+                    text = "Forma works offline and has no account. Your data stays on this " +
+                        "phone unless you export a backup.",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                text = "FORMA · OFFLINE EDITION · 1.0",
+                text = "Forma 1.0",
                 color = colors.onSurfaceVariant.copy(alpha = 0.7f),
                 style = MaterialTheme.typography.labelSmall,
             )

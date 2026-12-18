@@ -188,7 +188,7 @@ fun OnboardingScreen(
         ) {
             FormaWordmark()
             Text(
-                text = "${(step + 1).toString().padStart(2, '0')} / 08",
+                text = "${step + 1} of 8",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
             )
@@ -247,7 +247,7 @@ fun OnboardingScreen(
                         0 -> ChoiceStep(
                             index = "01",
                             question = "What are you here to build?",
-                            helper = "Pick the outcome that matters most right now.",
+                            helper = "Pick the goal that matters most to you.",
                             options = Goal.entries.map { it.title to it.subtitle },
                             selectedIndex = goal?.ordinal,
                             onSelect = { goalName = Goal.entries[it].name },
@@ -256,7 +256,7 @@ fun OnboardingScreen(
                         1 -> ChoiceStep(
                             index = "02",
                             question = "How much training have you done?",
-                            helper = "We'll meet you where you are — no proving required.",
+                            helper = "This sets your starting weights and volume.",
                             options = Experience.entries.map { it.title to it.subtitle },
                             selectedIndex = experience?.ordinal,
                             onSelect = { experienceName = Experience.entries[it].name },
@@ -266,7 +266,7 @@ fun OnboardingScreen(
                             QuestionHeader(
                                 index = "03",
                                 question = "How many days can you give?",
-                                helper = "Consistency beats intensity. Be honest with yourself.",
+                                helper = "Pick a number you can keep up most weeks.",
                             )
                             Spacer(Modifier.height(22.dp))
                             DayPicker(
@@ -276,7 +276,7 @@ fun OnboardingScreen(
                             Spacer(Modifier.height(18.dp))
                             Text(
                                 text = if (days == null) {
-                                    "Two days is enough to begin."
+                                    "Two days a week is enough to start."
                                 } else {
                                     "$days days a week. We'll build the week around them."
                                 },
@@ -289,7 +289,7 @@ fun OnboardingScreen(
                             QuestionHeader(
                                 index = "04",
                                 question = "How long is a good session?",
-                                helper = "Pick the length you can protect. You can change it later.",
+                                helper = "Pick the time you can give each session.",
                             )
                             Spacer(Modifier.height(22.dp))
                             MinutePicker(
@@ -302,13 +302,13 @@ fun OnboardingScreen(
                             QuestionHeader(
                                 index = "05",
                                 question = "What do you have to train with?",
-                                helper = "Pick everything within reach. Your body is always enough.",
+                                helper = "Select all the equipment you can use.",
                             )
                             Spacer(Modifier.height(20.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 KitRow(
-                                    title = "Nothing but me",
-                                    subtitle = "Bodyweight only. The floor and a wall are enough.",
+                                    title = "Bodyweight only",
+                                    subtitle = "No equipment needed beyond a floor and wall.",
                                     selected = kit.isEmpty(),
                                     onClick = { kitCsv = "" },
                                 )
@@ -324,7 +324,7 @@ fun OnboardingScreen(
                             Spacer(Modifier.height(18.dp))
                             Text(
                                 text = when {
-                                    kit.isEmpty() -> "A bodyweight plan. Simple, quiet, portable."
+                                    kit.isEmpty() -> "A bodyweight plan using a floor and wall."
                                     else -> "The plan will use ${kit.sortedBy { it.ordinal }.joinToString(" + ") { it.title.lowercase() }}."
                                 },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -335,7 +335,7 @@ fun OnboardingScreen(
                         5 -> ChoiceStep(
                             index = "06",
                             question = "Can your sessions make some noise?",
-                            helper = "This is about the room under you, not your effort.",
+                            helper = "This controls jumping and impact in your plan.",
                             options = NoiseTolerance.entries.map { it.title to it.subtitle },
                             selectedIndex = noise?.ordinal,
                             onSelect = { noiseName = NoiseTolerance.entries[it].name },
@@ -344,8 +344,8 @@ fun OnboardingScreen(
                         6 -> {
                             QuestionHeader(
                                 index = "07",
-                                question = "A few numbers for the fuel maths.",
-                                helper = "Only the calorie estimate uses these. Never shared.",
+                                question = "What are your body stats?",
+                                helper = "Used only to estimate daily calories and macros.",
                             )
                             Spacer(Modifier.height(18.dp))
                             BodyEditor(
@@ -364,7 +364,7 @@ fun OnboardingScreen(
                             QuestionHeader(
                                 index = "08",
                                 question = "What should we call you?",
-                                helper = "Optional. It only ever lives on this device.",
+                                helper = "Optional. Used for the greeting on Today.",
                             )
                             Spacer(Modifier.height(18.dp))
                             NameField(
@@ -373,19 +373,19 @@ fun OnboardingScreen(
                             )
                             Spacer(Modifier.height(26.dp))
                             Text(
-                                text = "YOUR STARTING POINT",
+                                text = "Your starting point",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelMedium,
                             )
                             Spacer(Modifier.height(10.dp))
-                            SummaryRow("GOAL", goal?.title ?: "—")
+                            SummaryRow("Goal", goal?.title ?: "—")
                             EditorialRule()
-                            SummaryRow("EXPERIENCE", experience?.title ?: "—")
+                            SummaryRow("Experience", experience?.title ?: "—")
                             EditorialRule()
-                            SummaryRow("WEEK", "${days ?: "—"} days · ${minutes ?: "—"} min")
+                            SummaryRow("Week", "${days ?: "—"} days · ${minutes ?: "—"} min")
                             EditorialRule()
                             SummaryRow(
-                                "KIT",
+                                "Kit",
                                 if (kit.isEmpty()) {
                                     "Bodyweight"
                                 } else {
@@ -393,10 +393,10 @@ fun OnboardingScreen(
                                 },
                             )
                             EditorialRule()
-                            SummaryRow("NOISE", noise?.title ?: "—")
+                            SummaryRow("Noise", noise?.title ?: "—")
                             EditorialRule()
                             SummaryRow(
-                                "BODY",
+                                "Body",
                                 "${height} cm · ${weight} kg · ${age} yrs · " +
                                     when (sex) {
                                         BiologicalSex.FEMALE -> "female"
@@ -517,7 +517,7 @@ private fun ChoiceStep(
     EditorialRule(Modifier.fillMaxWidth(0.34f))
     Spacer(Modifier.height(12.dp))
     Text(
-        text = "Your answers stay on this phone. No account, no cloud.",
+        text = "Your answers stay on this phone.",
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
         style = MaterialTheme.typography.bodySmall,
     )
@@ -693,7 +693,7 @@ private fun DayPicker(
         (2..6).forEach { day ->
             NumberCard(
                 value = day.toString(),
-                label = "DAYS",
+                label = "days",
                 selected = selected == day,
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(day) },
@@ -728,7 +728,7 @@ private fun MinuteCard(
 ) {
     NumberCard(
         value = value.toString(),
-        label = "MIN",
+        label = "min",
         selected = selected == value,
         modifier = modifier,
         height = 104.dp,

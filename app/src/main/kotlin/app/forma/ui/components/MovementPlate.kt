@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,10 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forma.ui.theme.Signal
-import app.forma.ui.theme.Volt
 
 internal val PlateInk = Color(0xFF141411)
 internal val PlateBone = Color(0xFFF4EFE2)
@@ -34,15 +31,14 @@ fun Color.isDarkBackground(): Boolean =
 
 /**
  * The dark drawing board the motion figure lives on. Ruled paper, figure,
- * and a small editorial caption block.
+ * and one small hint.
  */
 @Composable
 fun MovementPlate(
     exerciseName: String,
     pose: FigurePose,
-    index: Int,
     modifier: Modifier = Modifier,
-    hint: String = "SIDE VIEW",
+    hint: String = "Side view",
     onClick: (() -> Unit)? = null,
 ) {
     val plate = if (MaterialTheme.colorScheme.background.isDarkBackground()) {
@@ -89,34 +85,19 @@ fun MovementPlate(
                 .padding(12.dp),
             lineColor = PlateBone,
             jointColor = Signal,
-            accentColor = Volt,
             description = "Animated demonstration of $exerciseName",
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
         ) {
-            EditorialLabel(
-                text = "Fig. ${(index + 1).toString().padStart(2, '0')}",
-                color = PlateBone.copy(alpha = 0.68f),
-                accent = Signal,
-            )
             Text(
                 text = hint,
-                color = PlateBone.copy(alpha = 0.34f),
+                color = PlateBone.copy(alpha = 0.42f),
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        Text(
-            text = "MOVE\nWELL",
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 14.dp),
-            color = PlateBone.copy(alpha = 0.18f),
-            style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.End,
-        )
     }
 }

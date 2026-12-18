@@ -62,7 +62,6 @@ fun MotionFigure(
     modifier: Modifier = Modifier,
     lineColor: Color = Color(0xFFF4EFE2),
     jointColor: Color = Color(0xFFF04A22),
-    accentColor: Color = Color(0xFFD9FF45),
     description: String = "Animated exercise demonstration",
     animate: Boolean = LocalFormaMotionEnabled.current,
 ) {
@@ -103,19 +102,6 @@ fun MotionFigure(
         )
 
         fun point(x: Float, y: Float) = Offset(origin.x + x * side, origin.y + y * side)
-
-        // Editorial halo behind the body.
-        drawCircle(
-            color = accentColor.copy(alpha = 0.16f),
-            radius = side * 0.31f,
-            center = point(0.5f, 0.5f),
-            style = Stroke(width = side * 0.006f),
-        )
-        drawCircle(
-            color = accentColor.copy(alpha = 0.08f),
-            radius = side * 0.38f,
-            center = point(0.5f, 0.5f),
-        )
 
         // Ghost trails make the movement legible at a glance.
         drawFigure(

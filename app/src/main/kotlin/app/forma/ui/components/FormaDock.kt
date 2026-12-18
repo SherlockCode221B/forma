@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,15 +37,14 @@ import app.forma.ui.theme.LocalFormaMotionEnabled
 
 enum class AppTab(
     val label: String,
-    val index: String,
 ) {
-    TODAY("Today", "01"),
-    PLAN("Plan", "02"),
-    FUEL("Fuel", "03"),
-    YOU("You", "04"),
+    TODAY("Today"),
+    PLAN("Plan"),
+    FUEL("Fuel"),
+    YOU("You"),
 }
 
-/** The app's four rooms. Editorial numerals instead of stock Material icons. */
+/** The app's four tabs, with a short sliding rule instead of icons. */
 @Composable
 fun FormaDock(
     selected: AppTab,
@@ -129,7 +127,7 @@ private fun DockTab(
 
     Column(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 52.dp)
             .pressDown(interactionSource, pressedScale = 0.94f)
             .clip(RoundedCornerShape(14.dp))
             .selectable(
@@ -149,15 +147,9 @@ private fun DockTab(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = tab.index,
-            color = if (selected) colors.primary else colors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelSmall,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = tab.label.uppercase(),
+            text = tab.label,
             color = if (selected) colors.onBackground else colors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.titleSmall,
         )
     }
 }

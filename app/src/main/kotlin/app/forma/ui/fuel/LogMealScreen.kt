@@ -139,19 +139,17 @@ fun LogMealScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(16.dp))
-            EditorialLabel(if (editing) "Fuel / edit meal" else "Fuel / add meal")
-            Spacer(Modifier.height(10.dp))
             Text(
-                text = "WHAT DID\nYOU EAT?",
+                text = if (editing) "Edit meal" else "Log a meal",
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = if (editing) {
                     "Adjust the estimate or macros, then save."
                 } else {
-                    "A quick estimate is enough. You can delete it later."
+                    "Enter an estimate. You can edit or delete it later."
                 },
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
@@ -160,7 +158,7 @@ fun LogMealScreen(
             if (!editing) {
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    text = "MEAL",
+                    text = "Meal",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -180,7 +178,7 @@ fun LogMealScreen(
             if (!editing && suggestions.isNotEmpty()) {
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = "RECENT",
+                    text = "Recent",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -211,7 +209,7 @@ fun LogMealScreen(
 
             Spacer(Modifier.height(22.dp))
             Text(
-                text = if (editing) "NAME" else "NAME (OPTIONAL)",
+                text = if (editing) "Name" else "Name (optional)",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -241,7 +239,7 @@ fun LogMealScreen(
 
             Spacer(Modifier.height(24.dp))
             Text(
-                text = "CALORIES",
+                text = "Calories",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -255,7 +253,7 @@ fun LogMealScreen(
                     .fillMaxWidth()
                     .semantics { contentDescription = "Calories" },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.displayLarge.copy(
+                textStyle = MaterialTheme.typography.displayMedium.copy(
                     color = colors.onBackground,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -271,7 +269,7 @@ fun LogMealScreen(
                             Text(
                                 text = "0",
                                 color = colors.onSurfaceVariant.copy(alpha = 0.45f),
-                                style = MaterialTheme.typography.displayLarge,
+                                style = MaterialTheme.typography.displayMedium,
                             )
                         }
                         inner()
@@ -291,26 +289,26 @@ fun LogMealScreen(
 
             Spacer(Modifier.height(26.dp))
             Text(
-                text = "MACROS (OPTIONAL, GRAMS)",
+                text = "Macros (optional, grams)",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MacroField(
-                    label = "PROTEIN",
+                    label = "Protein",
                     value = proteinText,
                     onValueChange = { proteinText = it },
                     modifier = Modifier.weight(1f),
                 )
                 MacroField(
-                    label = "CARBS",
+                    label = "Carbs",
                     value = carbsText,
                     onValueChange = { carbsText = it },
                     modifier = Modifier.weight(1f),
                 )
                 MacroField(
-                    label = "FAT",
+                    label = "Fat",
                     value = fatText,
                     onValueChange = { fatText = it },
                     imeAction = ImeAction.Done,
@@ -320,7 +318,7 @@ fun LogMealScreen(
 
             Spacer(Modifier.height(22.dp))
             Text(
-                text = "Meals and water stay on this phone with the rest of your log.",
+                text = "Saved on this phone with the rest of your log.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -404,7 +402,7 @@ private fun KindChip(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text.uppercase(),
+            text = text,
             color = if (selected) colors.primary else colors.onBackground,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,

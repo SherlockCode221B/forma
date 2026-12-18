@@ -34,11 +34,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forma.domain.history.MonthGrid
 import app.forma.domain.history.MonthGrids
@@ -82,21 +79,15 @@ fun HistorySection(
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        EditorialLabel("Training log")
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
-            text = buildAnnotatedString {
-                append("WORK\n")
-                withStyle(SpanStyle(color = colors.primary)) {
-                    append("KEPT.")
-                }
-            },
+            text = "Training log",
             color = colors.onBackground,
-            style = MaterialTheme.typography.displayLarge,
+            style = MaterialTheme.typography.displaySmall,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
-            text = "Every finished session, written down here and nowhere else.",
+            text = "Your finished sessions, stored on this phone.",
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -105,9 +96,9 @@ fun HistorySection(
         EditorialRule()
         Spacer(Modifier.height(18.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
-            DiaryStat(ordered.size.toString(), "SESSIONS", Modifier.weight(1f))
-            DiaryStat(totalSets.toString(), "SETS", Modifier.weight(1f))
-            DiaryStat(daysKept.toString(), "DAYS KEPT", Modifier.weight(1f))
+            DiaryStat(ordered.size.toString(), "Sessions", Modifier.weight(1f))
+            DiaryStat(totalSets.toString(), "Sets", Modifier.weight(1f))
+            DiaryStat(daysKept.toString(), "Days kept", Modifier.weight(1f))
         }
         Spacer(Modifier.height(20.dp))
         EditorialRule()
@@ -120,7 +111,7 @@ fun HistorySection(
             var previousMonth = ""
             ordered.forEach { session ->
                 val date = LocalDate.ofEpochDay(session.epochDay)
-                val month = date.format(MonthFormat).uppercase(Locale.ENGLISH)
+                val month = date.format(MonthFormat)
                 if (month != previousMonth) {
                     Spacer(Modifier.height(24.dp))
                     MonthHeader(
@@ -169,11 +160,6 @@ fun HistorySection(
                 EditorialRule(color = colors.outline.copy(alpha = 0.24f))
             }
             Spacer(Modifier.height(24.dp))
-            Text(
-                text = "“The record is the reward.”",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
     }
 }
@@ -279,7 +265,7 @@ private fun DiaryRow(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "SETS",
+                text = "sets",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -324,7 +310,7 @@ private fun WeeklySetsChart(weeks: List<WeekSets>) {
         ) {
             EditorialLabel("Last ${weeks.size} weeks")
             Text(
-                text = "$total ${if (total == 1) "SET" else "SETS"}",
+                text = "$total ${if (total == 1) "set" else "sets"}",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -402,7 +388,7 @@ private fun SessionBreakdown(
     ) {
         Text(
             text = buildString {
-                append("$loggedSets SETS LOGGED")
+                append("$loggedSets sets logged")
                 if (duration.isNotBlank()) append(" · $duration")
             },
             color = colors.primary,
@@ -467,14 +453,14 @@ private fun EmptyDiary() {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = "NOTHING LOGGED YET",
+                text = "No sessions yet",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Your first session lands here the moment you finish it.",
+            text = "Finish a session and it will show up here.",
             color = colors.onBackground,
             style = MaterialTheme.typography.headlineSmall,
         )
@@ -488,7 +474,7 @@ private fun EmptyDiary() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Start from the plan. One session is all it takes.",
+                text = "Start a session from the plan.",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -511,7 +497,7 @@ private fun MonthHeader(
             EditorialLabel(title)
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "${grid.keptCount} KEPT",
+                text = "${grid.keptCount} kept",
                 color = if (grid.keptCount > 0) colors.primary else colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )

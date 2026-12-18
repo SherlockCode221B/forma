@@ -35,7 +35,6 @@ import app.forma.domain.model.BodyStats
 import app.forma.ui.components.EditorialRule
 import app.forma.ui.components.holdRepeatClickable
 import app.forma.ui.components.pressDown
-import java.util.Locale
 
 /**
  * The four numbers the calorie estimate needs, in one place so the interview
@@ -57,7 +56,7 @@ fun BodyEditor(
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "SEX AT BIRTH",
+            text = "Sex at birth",
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
@@ -81,9 +80,9 @@ fun BodyEditor(
         }
         Spacer(Modifier.height(18.dp))
         BodyStepper(
-            label = "HEIGHT",
+            label = "Height",
             value = heightCm,
-            unit = "CM",
+            unit = "cm",
             range = BodyStats.HeightCm,
             decrementDescription = "Decrease height",
             incrementDescription = "Increase height",
@@ -91,9 +90,9 @@ fun BodyEditor(
         )
         EditorialRule(color = colors.outline.copy(alpha = 0.24f))
         BodyStepper(
-            label = "WEIGHT",
+            label = "Weight",
             value = weightKg,
-            unit = "KG",
+            unit = "kg",
             range = BodyStats.WeightKg,
             decrementDescription = "Decrease weight",
             incrementDescription = "Increase weight",
@@ -101,9 +100,9 @@ fun BodyEditor(
         )
         EditorialRule(color = colors.outline.copy(alpha = 0.24f))
         BodyStepper(
-            label = "AGE",
+            label = "Age",
             value = age,
-            unit = "YRS",
+            unit = "yrs",
             range = BodyStats.Age,
             decrementDescription = "Decrease age",
             incrementDescription = "Increase age",
@@ -113,9 +112,9 @@ fun BodyEditor(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = if (sex == null) {
-                    "Used only for the maths, never shared."
+                    "Used only to estimate calories and macros."
                 } else {
-                    "Stored on this device. Nothing leaves your phone."
+                    "Stored on this phone."
                 },
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
@@ -257,7 +256,7 @@ private fun SexChip(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text.uppercase(Locale.ENGLISH),
+            text = text,
             color = if (selected) colors.onPrimary else colors.onBackground,
             style = MaterialTheme.typography.labelLarge,
         )

@@ -95,7 +95,7 @@ fun PlanScreen(
         ) {
             FormaWordmark()
             Text(
-                text = "PLAN",
+                text = "Plan",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -112,7 +112,7 @@ fun PlanScreen(
             Text(
                 text = plan.title,
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -164,10 +164,10 @@ fun PlanScreen(
             Spacer(Modifier.height(24.dp))
             EditorialLabel("Built around you")
             Spacer(Modifier.height(8.dp))
-            SetupRow("KIT", profile.equipment.kitLabel)
-            SetupRow("NOISE", if (profile.noise == NoiseTolerance.QUIET) "Quiet floor" else "Some noise fine")
-            SetupRow("EXPERIENCE", profile.experience.title)
-            SetupRow("WEEK", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
+            SetupRow("Kit", profile.equipment.kitLabel)
+            SetupRow("Noise", if (profile.noise == NoiseTolerance.QUIET) "Quiet floor" else "Some noise fine")
+            SetupRow("Experience", profile.experience.title)
+            SetupRow("Week", "${profile.daysPerWeek} days · ${profile.minutesPerSession} min")
             Spacer(Modifier.height(18.dp))
             Text(
                 text = "Each week adds a set to the front of the session. Change any answer and the plan is rebuilt.",
@@ -183,12 +183,6 @@ fun PlanScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = "“Train for the week you can actually keep.”",
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
             Spacer(Modifier.height(30.dp))
         }
     }
@@ -207,12 +201,12 @@ private fun WeekProgress(
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(
-                text = if (complete) "BLOCK COMPLETE" else "WEEK ${weekIndex.toString().padStart(2, '0')}",
+                text = if (complete) "Block complete" else "Week $weekIndex",
                 color = colors.onBackground,
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "${PlanProgress.Weeks} WEEKS",
+                text = "${PlanProgress.Weeks} weeks",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -314,9 +308,9 @@ private fun PlanRow(
         Spacer(Modifier.size(10.dp))
         Text(
             text = when {
-                kept -> "AGAIN"
-                isToday -> "START"
-                else -> "OPEN"
+                kept -> "Again"
+                isToday -> "Start"
+                else -> "Open"
             },
             color = if (kept || isToday) colors.primary else colors.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
@@ -357,25 +351,26 @@ private fun RenewCard(onRenew: () -> Unit) {
             .padding(20.dp),
     ) {
         Text(
-            text = "FOUR WEEKS KEPT.",
+            text = "Plan complete",
             color = colors.onPrimary.copy(alpha = 0.72f),
             style = MaterialTheme.typography.labelSmall,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Build the next block.",
+            text = "Start your next four weeks",
             color = colors.onPrimary,
             style = MaterialTheme.typography.headlineMedium,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Week one starts lighter on purpose. Your log and fuel targets stay.",
+            text = "You finished all four weeks. Your log and fuel targets stay, " +
+                "and the new plan starts lighter.",
             color = colors.onPrimary.copy(alpha = 0.78f),
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(12.dp))
         FormaTextButton(
-            text = "Start a new block",
+            text = "Start new plan",
             onClick = onRenew,
             color = colors.onPrimary,
             modifier = Modifier.fillMaxWidth(),

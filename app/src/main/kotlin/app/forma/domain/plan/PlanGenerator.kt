@@ -368,10 +368,10 @@ class PlanGenerator {
     }
 
     private fun planTitle(experience: Experience): String = when (experience) {
-        Experience.NEW -> "FOUNDATION"
-        Experience.RETURNING -> "RETURN"
-        Experience.CONSISTENT -> "MOMENTUM"
-        Experience.ADVANCED -> "EDGE"
+        Experience.NEW -> "Foundation"
+        Experience.RETURNING -> "Return"
+        Experience.CONSISTENT -> "Momentum"
+        Experience.ADVANCED -> "Edge"
     }
 
     private fun focusTitle(goal: Goal): String = when (goal) {

@@ -176,7 +176,7 @@ class ScreenScreenshotTest {
             "onboarding-body",
             prepare = {
                 reachBody()
-                choose("MALE")
+                choose("Male")
             },
         ) {
             OnboardingScreen(onComplete = { _, _ -> }, onBack = {})
@@ -314,7 +314,7 @@ class ScreenScreenshotTest {
         capture(
             "home-fuel",
             prepare = {
-                composeRule.onNodeWithText("THE WEEK").performScrollTo()
+                composeRule.onNodeWithText("The week").performScrollTo()
                 composeRule.waitForIdle()
             },
         ) {
@@ -349,7 +349,7 @@ class ScreenScreenshotTest {
         capture(
             "fuel-logged",
             prepare = {
-                composeRule.onNodeWithText("TODAY'S MEALS").performScrollTo()
+                composeRule.onNodeWithText("Today's meals").performScrollTo()
                 composeRule.waitForIdle()
             },
         ) {
@@ -487,7 +487,7 @@ class ScreenScreenshotTest {
         capture(
             "you",
             prepare = {
-                composeRule.onNodeWithText("BACKUP & PRIVACY").performScrollTo()
+                composeRule.onNodeWithText("Backup & privacy").performScrollTo()
                 composeRule.waitForIdle()
             },
         ) {
@@ -607,7 +607,7 @@ class ScreenScreenshotTest {
         }
         composeRule.waitForIdle()
         // Today's TRAIN cell plus both kept rows in the week list.
-        assertEquals(3, composeRule.onAllNodesWithText("KEPT").fetchSemanticsNodes().size)
+        assertEquals(3, composeRule.onAllNodesWithText("Kept").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -875,7 +875,7 @@ class ScreenScreenshotTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("MALE").performClick()
+        composeRule.onNodeWithText("Male").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Close").performClick()
         composeRule.waitForIdle()
@@ -957,7 +957,7 @@ class ScreenScreenshotTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("SET 1").performClick()
+        composeRule.onNodeWithText("Set 1").performClick()
         composeRule.waitForIdle()
         // The ticker has not run its next second yet; finishing must still count it.
         now = 1_001_500L
@@ -1040,7 +1040,7 @@ class ScreenScreenshotTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("26").assertExists()
-        composeRule.onNodeWithText("MIN TAKEN").assertExists()
+        composeRule.onNodeWithText("Minutes taken").assertExists()
     }
 
     @Test
@@ -1064,8 +1064,8 @@ class ScreenScreenshotTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("LAST 8 WEEKS").assertExists()
-        composeRule.onNodeWithText("26 MIN").assertExists()
+        composeRule.onNodeWithText("Last 8 weeks").assertExists()
+        composeRule.onNodeWithText("26 min").assertExists()
     }
 
     @Test
@@ -1076,7 +1076,7 @@ class ScreenScreenshotTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("LAST 8 WEEKS").assertDoesNotExist()
+        composeRule.onNodeWithText("Last 8 weeks").assertDoesNotExist()
     }
 
     @Test
@@ -1157,7 +1157,7 @@ class ScreenScreenshotTest {
             "workout-set-logged",
             prepare = {
                 startWarmUp()
-                composeRule.onNodeWithText("SET 2").performClick()
+                composeRule.onNodeWithText("Set 2").performClick()
                 composeRule.waitForIdle()
             },
         ) {
@@ -1171,7 +1171,7 @@ class ScreenScreenshotTest {
             "workout-rest",
             prepare = {
                 startWarmUp()
-                composeRule.onNodeWithText("SET 1").performClick()
+                composeRule.onNodeWithText("Set 1").performClick()
                 composeRule.waitForIdle()
                 composeRule.onNodeWithText("Skip").performScrollTo()
                 composeRule.waitForIdle()
@@ -1200,7 +1200,7 @@ class ScreenScreenshotTest {
             composeRule.waitForIdle()
         }
         composeRule.onNodeWithText("Finish session").assertIsNotEnabled()
-        composeRule.onNodeWithText("SET 1").performClick()
+        composeRule.onNodeWithText("Set 1").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Finish session").assertIsEnabled()
     }
@@ -1220,7 +1220,7 @@ class ScreenScreenshotTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Start set one").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("SET 1").performClick()
+        composeRule.onNodeWithText("Set 1").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Exit").performClick()
         composeRule.waitForIdle()
@@ -1353,7 +1353,7 @@ class ScreenScreenshotTest {
 
     private fun reachName() {
         reachBody()
-        choose("FEMALE")
+        choose("Female")
         continueStep()
     }
 

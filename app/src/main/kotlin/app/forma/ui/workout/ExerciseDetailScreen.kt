@@ -73,21 +73,20 @@ fun ExerciseDetailScreen(
             Text(
                 text = exercise.name,
                 color = colors.onBackground,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
 
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(30.dp)) {
-                DetailStat(value = exercise.sets.toString(), label = "SETS")
-                DetailStat(value = exercise.reps, label = "REPS")
-                DetailStat(value = exercise.movement.patternLabel, label = "PATTERN")
+                DetailStat(value = exercise.sets.toString(), label = "Sets")
+                DetailStat(value = exercise.reps, label = "Reps")
+                DetailStat(value = exercise.movement.patternLabel, label = "Pattern")
             }
 
             Spacer(Modifier.height(18.dp))
             MovementPlate(
                 exerciseName = exercise.name,
                 pose = exercise.figurePose(),
-                index = index,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(264.dp),
@@ -97,7 +96,7 @@ fun ExerciseDetailScreen(
             EditorialRule()
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "THE CUE",
+                text = "The cue",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -112,7 +111,7 @@ fun ExerciseDetailScreen(
             EditorialRule()
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "FORM NOTES",
+                text = "Form notes",
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )

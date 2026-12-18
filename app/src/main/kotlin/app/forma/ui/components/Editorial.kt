@@ -33,7 +33,7 @@ fun FormaWordmark(
         style = MaterialTheme.typography.titleMedium.copy(
             fontFamily = Bricolage,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 3.5.sp,
+            letterSpacing = 2.6.sp,
         ),
         maxLines = 1,
         overflow = TextOverflow.Clip,
@@ -58,7 +58,7 @@ fun EditorialLabel(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = text.uppercase(),
+            text = text,
             color = color,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
@@ -99,7 +99,7 @@ fun NumberedHeading(
         )
         EditorialRule(Modifier.weight(1f))
         Text(
-            text = label.uppercase(),
+            text = label,
             color = color,
             style = MaterialTheme.typography.labelMedium,
         )
