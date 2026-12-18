@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -73,12 +74,13 @@ fun WorkoutScreen(
     onExit: () -> Unit,
     onFinished: (loggedSets: Int, durationSec: Int) -> Unit,
     modifier: Modifier = Modifier,
+    nowMs: () -> Long = System::currentTimeMillis,
 ) {
     var index by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var loggedSets by rememberSaveable(workout.id) {
         mutableStateOf(IntArray(workout.exercises.size))
     }
-    var startedAtMs by rememberSaveable(workout.id) { mutableLongStateOf(System.currentTimeMillis()) }
+    var startedAtMs by rememberSaveable(workout.id) { mutableLongStateOf(nowMs()) }
     var elapsedSec by rememberSaveable(workout.id) { mutableIntStateOf(0) }
     var guideIndex by rememberSaveable(workout.id) { mutableStateOf<Int?>(null) }
     var restTotal by rememberSaveable(workout.id) { mutableIntStateOf(0) }
@@ -95,6 +97,12 @@ fun WorkoutScreen(
     val totalLogged = loggedSets.sum()
     val haptics = LocalHapticFeedback.current
     val view = LocalView.current
+    val scrollState = rememberScrollState()
+
+    // Each movement starts at its own heading, not wherever the last one was scrolled.
+    LaunchedEffect(workout.id, index) {
+        scrollState.scrollTo(0)
+    }
 
     DisposableEffect(view) {
         view.keepScreenOn = true
@@ -105,7 +113,7 @@ fun WorkoutScreen(
     // warm-up and any form guide, and is saved with the finished session.
     LaunchedEffect(workout.id) {
         while (elapsedSec < SessionLog.MaxDurationSec) {
-            elapsedSec = SessionClock.elapsedSeconds(startedAtMs, System.currentTimeMillis())
+            elapsedSec = SessionClock.elapsedSeconds(startedAtMs, nowMs())
             delay(1_000)
         }
     }
@@ -219,7 +227,8 @@ fun WorkoutScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState)
+                .testTag("workout-scroll"),
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -413,7 +422,10 @@ fun WorkoutScreen(
             enabled = !isLast || totalLogged > 0,
             onClick = {
                 if (isLast) {
-                    onFinished(loggedSets.sum(), elapsedSec)
+                    onFinished(
+                        loggedSets.sum(),
+                        SessionClock.elapsedSeconds(startedAtMs, nowMs()),
+                    )
                 } else {
                     restRemaining = 0
                     restTotal = 0

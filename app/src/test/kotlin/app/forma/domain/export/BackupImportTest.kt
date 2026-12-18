@@ -167,6 +167,57 @@ class BackupImportTest {
     }
 
     @Test
+    fun `a future stored start falls back to the oldest kept session`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25,
+                "startedOn": "2027-06-01"
+              },
+              "sessions": [
+                {"date": "2026-11-20", "workoutId": "week1-monday", "sets": 9},
+                {"date": "2026-11-01", "workoutId": "week1-tuesday", "sets": 12}
+              ]
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+        val today = LocalDate.of(2026, 12, 11)
+
+        assertEquals(
+            LocalDate.of(2026, 11, 1).toEpochDay(),
+            restored?.planStartEpochDay(today),
+        )
+    }
+
+    @Test
+    fun `a future stored start with no past sessions starts today`() {
+        val json = """
+            {
+              "app": "Forma",
+              "format": 1,
+              "profile": {
+                "name": "Ada",
+                "goal": "STRENGTH",
+                "experience": "NEW",
+                "daysPerWeek": 3,
+                "minutesPerSession": 25,
+                "startedOn": "2027-06-01"
+              }
+            }
+        """.trimIndent()
+        val restored = BackupImport.parse(json)
+        val today = LocalDate.of(2026, 12, 11)
+
+        assertEquals(today.toEpochDay(), restored?.planStartEpochDay(today))
+    }
+
+    @Test
     fun `a stored start is kept when one exists`() {
         val restored = BackupImport.parse(
             ProfileExport.encode(profile, body, sessions, LocalDate.of(2026, 12, 10)),

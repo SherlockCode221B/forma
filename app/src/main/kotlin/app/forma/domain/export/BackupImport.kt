@@ -26,13 +26,20 @@ data class RestoredBackup(
 
 /**
  * The day the current block began. Backups written before the start date was
- * stored have none; fall back to the oldest logged session so the plan keeps
- * moving instead of being pinned to week one. An empty log starts today.
+ * stored have none; fall back to the oldest kept session so the plan keeps
+ * moving instead of being pinned to week one. A start in the future is just as
+ * unusable and takes the same fallback, and an empty log starts today.
  */
 fun RestoredBackup.planStartEpochDay(today: LocalDate): Long {
-    if (profile.createdAtEpochDay > 0L) return profile.createdAtEpochDay
-    val oldest = sessions.minOfOrNull { it.epochDay } ?: return today.toEpochDay()
-    return minOf(oldest, today.toEpochDay())
+    val todayEpoch = today.toEpochDay()
+    val stored = profile.createdAtEpochDay
+    if (stored > 0L && stored <= todayEpoch) return stored
+    return sessions
+        .mapNotNull { session ->
+            session.epochDay.takeIf { it > 0L && it <= todayEpoch }
+        }
+        .minOrNull()
+        ?: todayEpoch
 }
 
 /**

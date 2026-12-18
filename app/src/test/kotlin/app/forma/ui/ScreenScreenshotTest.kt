@@ -1,17 +1,22 @@
 package app.forma.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forma.domain.export.RestoredBackup
 import app.forma.domain.model.BiologicalSex
@@ -47,6 +52,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -909,6 +915,99 @@ class ScreenScreenshotTest {
         composeRule.onNodeWithText("Push-up").assertExists()
         composeRule.onNodeWithText("3 × 8–10 reps").assertExists()
         composeRule.onNodeWithText(plan.workouts.first().title).assertDoesNotExist()
+    }
+
+    @Test
+    fun advancingAMovementResetsTheWorkoutScroll() {
+        val workout = plan.workouts.first().copy(warmUp = emptyList())
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                WorkoutScreen(workout = workout, onExit = {}, onFinished = { _, _ -> })
+            }
+        }
+        composeRule.waitForIdle()
+        val scroll = composeRule.onNodeWithTag("workout-scroll")
+        scroll.performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        assertTrue(scrollOffset() > 0f)
+
+        composeRule.onNodeWithText("Next movement").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0f, scrollOffset(), 0.5f)
+    }
+
+    @Test
+    fun finishingAMovementUsesTheLiveClock() {
+        val firstExercise = plan.workouts.first().exercises.first()
+        val workout = plan.workouts.first().copy(
+            id = "single-movement-clock-test",
+            exercises = listOf(firstExercise.copy(sets = 1)),
+            warmUp = emptyList(),
+        )
+        var now = 1_000_000L
+        var finishedDuration = -1
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                WorkoutScreen(
+                    workout = workout,
+                    onExit = {},
+                    onFinished = { _, durationSec -> finishedDuration = durationSec },
+                    nowMs = { now },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("SET 1").performClick()
+        composeRule.waitForIdle()
+        // The ticker has not run its next second yet; finishing must still count it.
+        now = 1_001_500L
+        composeRule.onNodeWithText("Finish session").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, finishedDuration)
+    }
+
+    @Test
+    fun diaryExpansionStaysOnItsSessionWhenTheLogChanges() {
+        val today = LocalDate.now()
+        val old = SessionLog(
+            workoutId = plan.workouts.first().id,
+            epochDay = today.minusDays(1).toEpochDay(),
+            loggedSets = 5,
+            workoutTitle = "Older block / A",
+            exercises = listOf(SessionExercise("Old push-up", 3, "8 reps")),
+        )
+        val fresh = SessionLog(
+            workoutId = plan.workouts.last().id,
+            epochDay = today.toEpochDay(),
+            loggedSets = 7,
+            workoutTitle = "Fresh block / B",
+            exercises = listOf(SessionExercise("New squat", 4, "10 reps")),
+        )
+        val sessions = mutableStateOf(listOf(old))
+        composeRule.setContent {
+            FormaTheme(motionEnabled = false) {
+                DiaryScreen(
+                    plan = plan,
+                    sessions = sessions.value,
+                    onExport = {},
+                    onClose = {},
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithTag("diary-entry")[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Old push-up").assertExists()
+
+        sessions.value = listOf(fresh, old)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Old push-up").assertExists()
+        composeRule.onNodeWithText("New squat").assertDoesNotExist()
+    }
+
+    private fun scrollOffset(): Float {
+        val config = composeRule.onNodeWithTag("workout-scroll").fetchSemanticsNode().config
+        return config[SemanticsProperties.VerticalScrollAxisRange].value()
     }
 
     @Test

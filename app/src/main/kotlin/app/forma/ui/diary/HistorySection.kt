@@ -77,7 +77,9 @@ fun HistorySection(
     val daysKept = ordered.distinctBy { it.epochDay }.size
     val keptEpochDays = remember(ordered) { ordered.map { it.epochDay }.toSet() }
     val weekly = remember(ordered, today) { TrainingProgress.lastWeeks(ordered, today) }
-    var expandedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Key by the entry's content, not list position, so a new or restored
+    // session does not move an open breakdown onto a different day.
+    var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier = modifier.fillMaxWidth()) {
         EditorialLabel("Training log")
@@ -116,7 +118,7 @@ fun HistorySection(
             WeeklySetsChart(weeks = weekly)
             Spacer(Modifier.height(26.dp))
             var previousMonth = ""
-            ordered.forEachIndexed { index, session ->
+            ordered.forEach { session ->
                 val date = LocalDate.ofEpochDay(session.epochDay)
                 val month = date.format(MonthFormat).uppercase(Locale.ENGLISH)
                 if (month != previousMonth) {
@@ -129,6 +131,8 @@ fun HistorySection(
                     previousMonth = month
                 }
                 val workout = workouts[session.workoutId]
+                val entryKey = session.historyKey()
+                val expanded = expandedKey == entryKey
                 val snapshot = session.exercises.takeIf { it.isNotEmpty() }
                 val exercises = snapshot ?: workout?.exercises?.map { exercise ->
                     SessionExercise(
@@ -150,12 +154,12 @@ fun HistorySection(
                             ?.joinToString(" · ") { it.label }
                             .orEmpty()
                     },
-                    expanded = expandedIndex == index,
+                    expanded = expanded,
                     onToggle = {
-                        expandedIndex = if (expandedIndex == index) null else index
+                        expandedKey = if (expanded) null else entryKey
                     },
                 )
-                if (expandedIndex == index) {
+                if (expanded) {
                     SessionBreakdown(
                         exercises = exercises,
                         loggedSets = session.loggedSets,
@@ -171,6 +175,18 @@ fun HistorySection(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+    }
+}
+
+private fun SessionLog.historyKey(): String = buildString {
+    append(epochDay).append('|')
+    append(workoutId).append('|')
+    append(loggedSets).append('|')
+    append(durationSec).append('|')
+    append(workoutTitle)
+    exercises.forEach { exercise ->
+        append('|').append(exercise.name).append('~')
+            .append(exercise.sets).append('~').append(exercise.reps)
     }
 }
 
