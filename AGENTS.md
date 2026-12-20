@@ -54,11 +54,6 @@ does not publish a GitHub release.
 
 ## Open notes
 
-- **Account status (owner, 2026-12-21): the owner is working on getting an
-  account created.** This is assumed to be a Google Play developer / Play
-  Console account for publishing Forma. Do not assume it exists or that
-  credentials are available; verify before planning a store listing or upload.
-  The app itself still has no account system.
 - **Release signing:** the repository has no signing keystore. Local release
   builds are unsigned; the `v1.0.0` release asset is the debug-signed APK. Decide
   on a Play App Signing / upload-key strategy before publishing.
